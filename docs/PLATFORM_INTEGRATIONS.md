@@ -57,7 +57,7 @@ No provider is marked connected until the above provider-specific implementation
 
 ## User-facing connection readiness
 
-Platform cards show an explicit setup-required state until provider OAuth is implemented and configured. A future connection release must add provider-specific authorization-code + state/PKCE handling, authenticated Videofoundery users, encrypted token storage, token refresh, revocation and account-disconnect controls. Never mark a provider connected based only on a client-side flag.
+Instagram shows a Connect action only when its server credentials and MongoDB storage are configured; a connected account is read from the server-side session and encrypted token record. All other providers remain in setup-required state until their provider-specific authorization and media workflows are implemented. Future providers must use authorization-code + state (and PKCE where supported), server-side secret handling, encrypted token storage, expiry/refresh handling, revocation and disconnect controls. Never mark a provider connected based only on a client-side flag. Production deployments should use a same-site frontend/API domain arrangement where possible; browsers may block third-party cookies when the frontend and API are on unrelated registrable domains.
 
 
 ## Implemented connection slice (Instagram professional accounts)

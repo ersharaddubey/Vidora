@@ -25,7 +25,7 @@ app.use("/api/v1/accounts", createInstagramAccountRouter());
 app.get("/api/v1/integrations", (_req, res) => {
   res.json({
     integrations: platformCatalog,
-    note: "Catalog entries describe supported authorization paths. Provider OAuth credentials and live account connections are not configured in this build.",
+    note: "Instagram professional-account connection is available when its server credentials and MongoDB are configured. Other catalog entries are informational and remain inactive until their official workflows are implemented.",
   });
 });
 

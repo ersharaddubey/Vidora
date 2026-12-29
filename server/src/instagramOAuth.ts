@@ -82,10 +82,11 @@ export function createInstagramAccountRouter(): Router {
 
   router.get("/status", async (_req, res) => {
     const config = configuration();
-    if (mongoose.connection.readyState !== 1) return res.json({ configured: config.configured, connected: false, reason: "Database is required for secure account storage." });
+    if (mongoose.connection.readyState !== 1) return res.json({ configured: false, connected: false, reason: "MongoDB is required for secure account storage." });
     const account = await Connection.findOne({ sessionHash: res.locals.sessionHash, provider: "instagram" }).lean() as unknown as Pick<OAuthConnectionDocument, "username" | "tokenExpiresAt" | "encryptedToken"> | null;
-    return res.json({ configured: config.configured, connected: Boolean(account), username: account?.username ?? null, provider: "instagram",
-      reason: config.configured ? null : "Instagram developer credentials and token encryption key are not configured." });
+    const expired = Boolean(account && account.tokenExpiresAt <= new Date());
+    return res.json({ configured: config.configured, connected: Boolean(account), expired, username: account?.username ?? null, provider: "instagram",
+      reason: !config.configured ? "Instagram developer credentials and token encryption key are not configured." : expired ? "Instagram authorization expired. Reconnect your account." : null });
   });
 
   router.get("/instagram/start", async (_req, res) => {

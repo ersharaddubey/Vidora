@@ -50,7 +50,7 @@ export const platformCatalog: PlatformDefinition[] = [
 ];
 
 export function matchPlatform(hostname: string): PlatformDefinition | undefined {
-  const host = hostname.toLowerCase().replace(/^www\\./, "");
+  const host = hostname.toLowerCase().replace(/^www\./, "");
   return platformCatalog.find((platform) =>
     platform.domains.some((domain) => host === domain || host.endsWith("." + domain)),
   );

@@ -34,7 +34,7 @@ app.post("/api/v1/links/classify", (req, res) => {
   catch { return res.status(400).json({ error: "Invalid URL." }); }
 
   if (url.protocol !== "https:") return res.status(400).json({ error: "Only HTTPS links are supported." });
-  const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (blockedHosts.has(hostname) || isPrivateIp(hostname) || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
     return res.status(400).json({ error: "This host is not allowed." });
   }

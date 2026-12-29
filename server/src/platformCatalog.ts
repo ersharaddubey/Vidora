@@ -1,10 +1,10 @@
-export type PlatformId = "youtube" | "vimeo" | "google-drive" | "dropbox" | "internet-archive";
+export type PlatformId = "youtube" | "instagram" | "facebook" | "tiktok" | "vimeo" | "google-drive" | "dropbox" | "internet-archive";
 
 export type PlatformDefinition = {
   id: PlatformId;
   name: string;
   domains: string[];
-  category: "video" | "cloud-storage" | "public-archive";
+  category: "video" | "social" | "cloud-storage" | "public-archive";
   authorization: string;
   capabilities: string[];
   limitations: string;
@@ -17,6 +17,27 @@ export const platformCatalog: PlatformDefinition[] = [
     authorization: "Official YouTube Data API for public metadata; creator-owned media must be exported through YouTube Studio or another owner-authorized route.",
     capabilities: ["Public video metadata lookup (API key required)", "Open the original video"],
     limitations: "The Data API is not a general-purpose video download API. Vidora does not extract streams or bypass YouTube restrictions.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "instagram", name: "Instagram", domains: ["instagram.com"], category: "social",
+    authorization: "Official Meta Instagram Platform APIs for eligible professional accounts, with explicit account-owner authorization.",
+    capabilities: ["Authorized professional-account media management where Meta grants the required permissions"],
+    limitations: "Personal-account access and general-purpose downloading are not provided. Requires a Meta developer app, app review where applicable and approved scopes.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "facebook", name: "Facebook", domains: ["facebook.com", "fb.watch"], category: "social",
+    authorization: "Official Meta Graph API with user/page permissions and any required app review.",
+    capabilities: ["Authorized Page and account media workflows allowed by granted permissions"],
+    limitations: "Private content and arbitrary video downloads are not supported. Requires Meta app credentials, review and owner consent.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "tiktok", name: "TikTok", domains: ["tiktok.com"], category: "social",
+    authorization: "TikTok for Developers APIs and approved OAuth scopes for the connected account.",
+    capabilities: ["Authorized account profile and media metadata where approved by TikTok"],
+    limitations: "API access depends on product approval and scopes. No scraping, stream extraction or restrictions bypass.",
     integrationStatus: "not-configured",
   },
   {

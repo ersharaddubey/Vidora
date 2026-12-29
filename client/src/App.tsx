@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDownToLine, Check, Clipboard, Clock3, Film, FolderOpen, Link2,
+  ArrowDownToLine, Check, Clipboard, Clock3, Film, FolderOpen, Link2, Globe2,
   Pause, Play, RotateCcw, ShieldCheck, Sparkles, Trash2, X, Zap
 } from "lucide-react";
 
@@ -58,6 +58,39 @@ async function inspectVideoMetadata(url: string): Promise<MediaMeta | null> {
     video.onerror = () => { window.clearTimeout(timeout); resolve(null); };
     video.src = url;
   });
+}
+
+
+type PlatformCard = {
+  id: string; name: string; category: string; authorization: string;
+  capabilities: string[]; limitations: string; integrationStatus: string;
+};
+function PlatformsPage() {
+  const [platforms, setPlatforms] = useState<PlatformCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    fetch(`${API}/api/v1/integrations`)
+      .then(async response => { if (!response.ok) throw new Error("Could not load the integration catalog."); return response.json(); })
+      .then(data => { if (live) setPlatforms(data.integrations as PlatformCard[]); })
+      .catch(err => { if (live) setError(err instanceof Error ? err.message : "Integration catalog unavailable."); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, []);
+  return <section className="downloads-page platforms-page">
+    <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> CONNECTED ECOSYSTEM</div><h2>Platform integrations</h2><p>Bring authorized media sources into one workspace. Connections activate only through official APIs and account-owner consent.</p></div></div>
+    <div className="platform-notice"><ShieldCheck size={18}/><span><b>Authorization first</b><small>No password collection, private scraping, DRM bypass or hidden stream extraction. Provider connections remain inactive until official credentials and consent are configured.</small></span></div>
+    {loading ? <div className="empty-state">Loading platform catalog…</div> : error ? <div className="empty-state">{error}</div> :
+      <div className="platform-grid">{platforms.map(platform => <article className="platform-card" key={platform.id}>
+        <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">Not connected</span></div>
+        <h3>{platform.name}</h3><small className="platform-category">{platform.category.replace("-", " ")}</small>
+        <p>{platform.authorization}</p>
+        <strong>Authorized capabilities</strong><ul>{platform.capabilities.map(capability => <li key={capability}>{capability}</li>)}</ul>
+        <div className="platform-limit">{platform.limitations}</div>
+      </article>)}</div>}
+    <p className="platform-footnote">This release includes provider discovery and safe classification only. OAuth login, live metadata retrieval and provider-specific import are not enabled until each provider's credentials, scopes, review requirements and secure token storage are implemented.</p>
+  </section>;
 }
 
 export default function App() {
@@ -196,13 +229,13 @@ export default function App() {
         {[
           { name: "Home", icon: <Sparkles size={18} /> },
           { name: "Downloads", icon: <ArrowDownToLine size={18} />, count: activeDownloads.length },
-          { name: "My Library", icon: <FolderOpen size={18} /> },
+          { name: "My Library", icon: <FolderOpen size={18} /> },\n          { name: "Platforms", icon: <Globe2 size={18} /> },
         ].map(item => <button key={item.name} className={`nav-item ${active === item.name ? "active" : ""}`} onClick={() => setActive(item.name)}>{item.icon}{item.name}{item.count ? <span className="nav-count">{item.count}</span> : null}</button>)}
         <div className="sidebar-bottom"><div className="pro-card"><div className="pro-icon"><Zap size={16} /></div><strong>Made for quality</strong><p>Save authorized media with a clean, reliable workflow.</p></div><div className="profile"><div className="avatar">V</div><div><strong>Vidora User</strong><small>Personal workspace</small></div><span className="online-dot" /></div></div>
       </aside>
       <main className="main-content">
         <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{active}</strong></div><div className="top-actions"><span className="secure-label"><ShieldCheck size={15} /> Private by design</span><div className="avatar small">V</div></div></header>
-        {active === "Home" ? <section className="hero">
+        {active === "Platforms" ? <PlatformsPage /> : active === "Home" ? <section className="hero">
           <div className="eyebrow"><span className="eyebrow-line" /> YOUR MEDIA, SIMPLIFIED</div>
           <h1>Every format.<br /><span>One beautiful space.</span></h1>
           <p className="hero-copy">Paste a direct media link to inspect its format, detect available video dimensions and save content you have permission to download.</p>

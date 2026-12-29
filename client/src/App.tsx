@@ -169,6 +169,20 @@ export default function App() {
 
   useEffect(() => { itemsRef.current = history; }, [history]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connectionResult = params.get("instagram_connection");
+    if (!connectionResult) return;
+    setActive("Platforms");
+    setNotice(connectionResult === "connected"
+      ? "Instagram account connected. Your authorized media is ready to check."
+      : params.get("reason") ?? "Instagram connection was not completed.");
+    params.delete("instagram_connection");
+    params.delete("reason");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
+  }, []);
+
   function patchItem(id: string, patch: Partial<DownloadItem>) {
     setHistory(old => old.map(item => item.id === id ? { ...item, ...patch } : item));
   }

@@ -81,7 +81,7 @@ app.get("/api/v1/archive/:identifier", async (req, res) => {
     const rights = String(metadata.rights ?? metadata.licenseurl ?? "");
     const files = (payload.files ?? [])
       .filter((file) => typeof file.name === "string" && !String(file.name).startsWith("__"))
-      .filter((file) => !String(file.name).toLowerCase().endsWith((".sqlite", ".xml", ".torrent", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".json")))
+      .filter((file) => /\.(mp4|webm|mov|m4v|mkv|avi|mp3|m4a|ogg|flac|wav)$/i.test(String(file.name)) && !String(file.name).split("/").includes(".."))
       .map((file) => ({
         name: String(file.name),
         format: String(file.format ?? "unknown"),

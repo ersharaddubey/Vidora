@@ -61,6 +61,7 @@ async function inspectVideoMetadata(url: string): Promise<MediaMeta | null> {
 }
 
 
+type ArchiveResult = { identifier: string; title: string; creator?: string | string[] | null; rights: string; licenseUrl?: string | null; warning: string; files: { name: string; format: string; size: number | null; sourceUrl: string }[] };
 type PlatformCard = {
   id: string; name: string; category: string; authorization: string;
   capabilities: string[]; limitations: string; integrationStatus: string;
@@ -89,6 +90,12 @@ function PlatformsPage() {
         <strong>Authorized capabilities</strong><ul>{platform.capabilities.map(capability => <li key={capability}>{capability}</li>)}</ul>
         <div className="platform-limit">{platform.limitations}</div>
       </article>)}</div>}
+    <article className="archive-lookup">
+      <div><div className="eyebrow"><span className="eyebrow-line" /> PUBLIC ARCHIVE</div><h3>Internet Archive lookup</h3><p>Find public item metadata and files the Archive exposes. Review item rights before reuse.</p></div>
+      <div className="archive-search"><input value={archiveId} onChange={event => setArchiveId(event.target.value)} onKeyDown={event => event.key === "Enter" && lookupArchive()} placeholder="Enter an item identifier (e.g. opensource_movies)" aria-label="Internet Archive item identifier"/><button className="primary-btn" disabled={archiveLoading} onClick={lookupArchive}>{archiveLoading ? "Looking up…" : "Find item"}</button></div>
+      {archiveError && <p className="archive-error" role="alert">{archiveError}</p>}
+      {archive && <div className="archive-result"><h4>{archive.title}</h4><small>{archive.identifier}{archive.creator ? " · " + (Array.isArray(archive.creator) ? archive.creator.join(", ") : archive.creator) : ""}</small><p><b>Rights:</b> {archive.rights} {archive.licenseUrl && <a href={archive.licenseUrl} target="_blank" rel="noreferrer">View license</a>}</p><div className="archive-files">{archive.files.length ? archive.files.map(file => <a key={file.name} href={file.sourceUrl} target="_blank" rel="noreferrer"><span>{file.name}</span><small>{file.format}{file.size ? " · " + formatBytes(file.size) : ""}</small></a>) : <small>No candidate media files were listed for this item.</small>}</div><p className="archive-warning">{archive.warning}</p></div>}
+    </article>
     <p className="platform-footnote">This release includes provider discovery and safe classification only. OAuth login, live metadata retrieval and provider-specific import are not enabled until each provider's credentials, scopes, review requirements and secure token storage are implemented.</p>
   </section>;
 }

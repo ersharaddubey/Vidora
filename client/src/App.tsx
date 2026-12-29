@@ -70,6 +70,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const chunks = useRef(new Map<string, BlobPart[]>());
   const controllers = useRef(new Map<string, AbortController>());
+  const cancelled = useRef(new Set<string>());
   const itemsRef = useRef(history);
 
   useEffect(() => { itemsRef.current = history; localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 100))); }, [history]);
@@ -107,6 +108,7 @@ export default function App() {
     const controller = new AbortController();
     controllers.current.set(item.id, controller);
     const previous = resume ? (chunks.current.get(item.id) ?? []) : [];
+    cancelled.current.delete(item.id);
     let received = previous.reduce((sum, part) => sum + (part instanceof Blob ? part.size : part instanceof ArrayBuffer ? part.byteLength : part.length), 0);
     patchItem(item.id, { status: "downloading", error: undefined, received, progress: item.total ? Math.min(99, received / item.total * 100) : 0 });
     try {
@@ -142,7 +144,10 @@ export default function App() {
       patchItem(item.id, { status: "completed", received: blob.size, total: blob.size, progress: 100 });
       setNotice("Download completed. Your browser saved the file.");
     } catch (error) {
-      if (controller.signal.aborted) {
+      if (cancelled.current.has(item.id)) {
+        chunks.current.delete(item.id);
+        patchItem(item.id, { status: "cancelled", received: 0, progress: 0 });
+      } else if (controller.signal.aborted) {
         patchItem(item.id, { status: "paused", received, progress: item.total ? received / item.total * 100 : 0 });
       } else {
         patchItem(item.id, { status: "failed", received, error: error instanceof Error ? error.message : "Download failed." });
@@ -170,6 +175,7 @@ export default function App() {
     void runDownload(item, item.status === "paused" && (chunks.current.get(item.id)?.length ?? 0) > 0);
   }
   function cancelDownload(id: string) {
+    cancelled.current.add(id);
     controllers.current.get(id)?.abort();
     chunks.current.delete(id);
     patchItem(id, { status: "cancelled", progress: 0, received: 0 });

@@ -97,7 +97,7 @@ export function createInstagramAccountRouter(): Router {
     const state = randomBytes(32).toString("base64url");
     await OAuthState.create({ stateHash: hash(state), sessionHash, expiresAt: new Date(Date.now() + 10 * 60 * 1000) });
     const params = new URLSearchParams({
-      enable_fb_login: "0", force_authentication: "1", client_id: config.clientId,
+      enable_fb_login: "0", force_reauth: "true", client_id: config.clientId,
       redirect_uri: config.redirectUri, response_type: "code", scope: "instagram_business_basic", state,
     });
     return res.redirect(302, `${authorizationEndpoint}?${params.toString()}`);
@@ -115,20 +115,23 @@ export function createInstagramAccountRouter(): Router {
       const sessionHash = res.locals.sessionHash as string;
       const stateRecord = await OAuthState.findOneAndDelete({ stateHash: hash(state), sessionHash, expiresAt: { $gt: new Date() } }).lean();
       if (!stateRecord) return fail("The authorization state expired or did not match this browser session.");
-      const body = new URLSearchParams({
-        client_id: config.clientId, client_secret: config.clientSecret,
-        grant_type: "authorization_code", redirect_uri: config.redirectUri, code,
-      });
-      const shortToken = await fetchJson(tokenEndpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+      const body = new FormData();
+      body.set("client_id", config.clientId);
+      body.set("client_secret", config.clientSecret);
+      body.set("grant_type", "authorization_code");
+      body.set("redirect_uri", config.redirectUri);
+      body.set("code", code);
+      const shortResponse = await fetchJson(tokenEndpoint, { method: "POST", body });
+      const shortToken = (Array.isArray(shortResponse.data) ? shortResponse.data[0] : shortResponse) as Record<string, unknown>;
       const accessToken = String(shortToken.access_token ?? "");
       if (!accessToken) return fail("Instagram did not return an access token.");
       const longToken = await fetchJson(`${graphBase}/access_token?${new URLSearchParams({
-        grant_type: "ig_exchange", client_secret: config.clientSecret, access_token: accessToken,
+        grant_type: "ig_exchange_token", client_secret: config.clientSecret, access_token: accessToken,
       })}`);
       const longAccessToken = String(longToken.access_token ?? accessToken);
       const expiresIn = Number(longToken.expires_in ?? shortToken.expires_in ?? 3600);
       const profile = await fetchJson(`${graphBase}/me?${new URLSearchParams({ fields: "user_id,username", access_token: longAccessToken })}`);
-      const userId = String(profile.user_id ?? profile.id ?? "");
+      const userId = String(profile.user_id ?? profile.id ?? shortToken.user_id ?? "");
       const username = String(profile.username ?? "Instagram account");
       if (!userId) return fail("Instagram did not return an account identifier.");
       await Connection.findOneAndUpdate({ sessionHash, provider: "instagram" }, {

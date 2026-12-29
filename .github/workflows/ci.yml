@@ -1,4 +1,4 @@
-name: Vidora CI
+name: Videofoundery CI
 on:
   push:
     branches: ['**']
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: vidora-ci-${{ github.workflow }}-${{ github.ref }}
+  group: videofoundery-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   frontend:
@@ -27,7 +27,7 @@ jobs:
         working-directory: client
       - uses: actions/upload-artifact@v4
         with:
-          name: vidora-frontend-dist
+          name: videofoundery-frontend-dist
           path: client/dist
           if-no-files-found: error
           retention-days: 7

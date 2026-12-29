@@ -1,4 +1,4 @@
-# Vidora direct media download engine
+# Videofoundery direct media download engine
 
 ## Supported direct-file formats
 
@@ -9,7 +9,7 @@ The URL inspector recognizes direct file paths ending in MP4, WebM, MOV, M4V, MK
 - Downloads are fetched by the browser and therefore depend on source CORS policy.
 - Download chunks are held in browser memory until the file is saved. Large files can consume substantial memory. Chunk buffers are appended without repeatedly copying the full chunk array, but this does not remove the overall memory requirement.
 - Pause/resume is best-effort and only resumes when the source supports HTTP byte ranges. The client accepts HTTP 206 partial responses even when cross-origin policy hides the `Content-Range` header, validates the starting offset when that header is exposed, and restarts cleanly when a server ignores the Range request. In-memory chunks are still lost when the page is refreshed or closed.
-- The inspector does not fetch arbitrary user URLs from the server. This avoids turning Vidora into an open SSRF proxy.
+- The inspector does not fetch arbitrary user URLs from the server. This avoids turning Videofoundery into an open SSRF proxy.
 - A recognized social-platform URL is not a direct media file. It will not display a Download action unless a separate official, owner-authorized provider integration supplies a permitted downloadable file URL.
 
 ## Next engineering requirements

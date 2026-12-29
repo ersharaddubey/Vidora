@@ -1,4 +1,4 @@
-# Vidora
+# Videofoundery
 
 Premium dark MERN media utility for direct media URLs and explicitly authorized media integrations.
 
@@ -15,7 +15,7 @@ Premium dark MERN media utility for direct media URLs and explicitly authorized 
 - Resolution metadata probe using browser media metadata where the source permits it; unknown metadata is not guessed.
 - Browser-streamed downloads with progress, pause, resume, retry and cancel.
 - HTTP Range resume when supported; otherwise a resumed attempt restarts from the beginning.
-- Recent download activity held only in current-tab memory. Completed files are saved by the browser and are not uploaded to Vidora.
+- Recent download activity held only in current-tab memory. Completed files are saved by the browser and are not uploaded to Videofoundery.
 - Express API with Helmet, CORS, rate limiting, request validation and local/private IP rejection.
 - Optional MongoDB connection and user-preference schema foundation.
 - GitHub Actions builds the frontend, runs backend tests and builds the backend on pull requests and main pushes.
@@ -47,6 +47,6 @@ See [docs/GITHUB_TESTING_AND_HOSTING.md](docs/GITHUB_TESTING_AND_HOSTING.md).
 - Vercel Preview deployments require connecting the repository to a Vercel project. Render and Vercel projects are not created by GitHub Actions.
 
 ## Legal and security boundary
-Use Vidora only for media you own or are authorized to download. Do not bypass DRM, authentication, private-account controls, paywalls, or platform restrictions. Platform support must use official APIs or owner-authorized download endpoints. The API intentionally does not fetch arbitrary user-supplied URLs or proxy media, preventing an open-SSRF download proxy.
+Use Videofoundery only for media you own or are authorized to download. Do not bypass DRM, authentication, private-account controls, paywalls, or platform restrictions. Platform support must use official APIs or owner-authorized download endpoints. The API intentionally does not fetch arbitrary user-supplied URLs or proxy media, preventing an open-SSRF download proxy.
 
 See `docs/ARCHITECTURE.md`, `docs/SECURITY.md` and `docs/DOWNLOAD_ENGINE.md`.

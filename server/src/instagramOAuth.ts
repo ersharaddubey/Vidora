@@ -142,7 +142,7 @@ export function createInstagramAccountRouter(): Router {
 
   router.get("/instagram/media", async (_req, res) => {
     if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Account storage is unavailable." });
-    const account = await Connection.findOne({ sessionHash: res.locals.sessionHash, provider: "instagram" }).lean();
+    const account = await Connection.findOne({ sessionHash: res.locals.sessionHash, provider: "instagram" }).lean() as unknown as Pick<OAuthConnectionDocument, "username" | "tokenExpiresAt" | "encryptedToken"> | null;
     if (!account) return res.status(401).json({ error: "Connect your Instagram professional account first." });
     if (account.tokenExpiresAt <= new Date()) return res.status(401).json({ error: "Instagram authorization expired. Reconnect your account." });
     try {
@@ -173,7 +173,7 @@ export function createInstagramAccountRouter(): Router {
       return res.status(400).json({ supported: false, message: "Only Instagram HTTPS post links can be resolved here." });
     }
     if (mongoose.connection.readyState !== 1) return res.status(503).json({ supported: false, message: "Account storage is unavailable." });
-    const account = await Connection.findOne({ sessionHash: res.locals.sessionHash, provider: "instagram" }).lean();
+    const account = await Connection.findOne({ sessionHash: res.locals.sessionHash, provider: "instagram" }).lean() as unknown as Pick<OAuthConnectionDocument, "username" | "tokenExpiresAt" | "encryptedToken"> | null;
     if (!account) return res.status(401).json({ supported: false, message: "Instagram account is not connected. Connect your professional account or use a direct media URL." });
     if (account.tokenExpiresAt <= new Date()) return res.status(401).json({ supported: false, message: "Instagram authorization expired. Reconnect your account." });
     try {

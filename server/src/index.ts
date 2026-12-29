@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import { isIP } from "node:net";
 import { z } from "zod";
 import { matchPlatform, platformCatalog } from "./platformCatalog.js";
+import { getDirectMediaFormat } from "./mediaFormats.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 4000);
@@ -115,7 +116,6 @@ app.get("/api/health", (_req, res) => {
 
 const inspectSchema = z.object({ url: z.string().url().max(2048) });
 const blockedHosts = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0"]);
-const directMediaExtensions = new Set([".mp4", ".webm", ".mov", ".m4v"]);
 
 function isPrivateIp(host: string): boolean {
   const version = isIP(host);
@@ -160,10 +160,9 @@ app.post("/api/v1/links/inspect", (req, res) => {
     return res.status(400).json({ error: "This host is not allowed." });
   }
 
-  const pathname = url.pathname.toLowerCase();
-  const extension = [...directMediaExtensions].find((item) => pathname.endsWith(item));
+  const format = getDirectMediaFormat(url.pathname);
 
-  if (!extension) {
+  if (!format) {
     return res.status(200).json({
       supported: false,
       kind: "unknown",
@@ -174,7 +173,7 @@ app.post("/api/v1/links/inspect", (req, res) => {
   return res.json({
     supported: true,
     kind: "direct-media",
-    format: extension.slice(1),
+    format,
     quality: "Source quality (not yet inspected)",
     downloadUrl: url.toString(),
     message: "Direct media link recognized. Confirm you have permission to download this content.",

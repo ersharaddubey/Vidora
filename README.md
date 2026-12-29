@@ -12,7 +12,7 @@ Premium dark MERN media utility for direct media URLs and explicitly authorized 
 - Responsive premium dark interface with a Platform Integrations workspace.
 - Provider catalog for YouTube, Vimeo, Google Drive, Dropbox and Internet Archive.
 - Safe HTTPS platform-link classification endpoint; provider authorization requirements and limitations are shown explicitly.
-- HTTPS direct-media URL inspection.
+- HTTPS direct-media URL inspection for MP4, WebM, MOV, M4V, MKV, AVI, MP3, M4A, OGG, FLAC and WAV file paths. This is extension-based recognition, not remote media verification.
 - Resolution metadata probe using browser media metadata where the source permits it.
 - Resolution labels based on actual detected dimensions (2160p/4K, 1440p, 1080p, 720p or source pixel height). If metadata is unavailable, Vidora reports it as unknown rather than guessing.
 - Browser-streamed downloads with progress, pause, resume, retry and cancel.
@@ -82,4 +82,4 @@ cd ../server && npm install && npm run build
 
 Use Vidora only for media you own or are authorized to download. Do not bypass DRM, authentication, private-account controls, paywalls, or platform restrictions. Platform support must use official APIs or owner-authorized download endpoints. The API intentionally does not fetch arbitrary user-supplied URLs or proxy media, preventing an open-SSRF download proxy.
 
-See `docs/ARCHITECTURE.md` and `docs/SECURITY.md`.
+See `docs/ARCHITECTURE.md`, `docs/SECURITY.md` and `docs/DOWNLOAD_ENGINE.md`.

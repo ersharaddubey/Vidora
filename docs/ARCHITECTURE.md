@@ -1,7 +1,7 @@
-# Vidora architecture
+# Videofoundery architecture
 
 ## Product
-Vidora is a premium dark, responsive media utility. It supports direct media URLs and explicitly authorized integrations. It does not scrape protected platforms, bypass DRM, access private content, or collect login cookies.
+Videofoundery is a premium dark, responsive media utility. It supports direct media URLs and explicitly authorized integrations. It does not scrape protected platforms, bypass DRM, access private content, or collect login cookies.
 
 ## Stack
 - Frontend: React, Vite, TypeScript, Tailwind CSS

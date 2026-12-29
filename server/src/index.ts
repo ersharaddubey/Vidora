@@ -55,6 +55,55 @@ app.post("/api/v1/links/classify", (req, res) => {
   });
 });
 
+
+const archiveIdentifierSchema = z.string().regex(/^[a-zA-Z0-9._-]{1,100}$/);
+
+app.get("/api/v1/archive/:identifier", async (req, res) => {
+  const parsed = archiveIdentifierSchema.safeParse(req.params.identifier);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid Internet Archive item identifier." });
+
+  try {
+    const upstream = await fetch(`https://archive.org/metadata/${encodeURIComponent(parsed.data)}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (upstream.status === 404) return res.status(404).json({ error: "Archive item not found." });
+    if (!upstream.ok) return res.status(502).json({ error: "Internet Archive metadata service is unavailable." });
+
+    const payload = await upstream.json() as {
+      metadata?: Record<string, unknown>;
+      files?: Array<Record<string, unknown>>;
+      is_dark?: boolean;
+    };
+    if (payload.is_dark) return res.status(403).json({ error: "This Archive item is restricted and cannot be imported." });
+
+    const metadata = payload.metadata ?? {};
+    const rights = String(metadata.rights ?? metadata.licenseurl ?? "");
+    const files = (payload.files ?? [])
+      .filter((file) => typeof file.name === "string" && !String(file.name).startsWith("__"))
+      .filter((file) => !String(file.name).toLowerCase().endsWith((".sqlite", ".xml", ".torrent", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".json")))
+      .map((file) => ({
+        name: String(file.name),
+        format: String(file.format ?? "unknown"),
+        size: Number(file.size) || null,
+        sourceUrl: `https://archive.org/download/${encodeURIComponent(parsed.data)}/${String(file.name).split("/").map(encodeURIComponent).join("/")}`,
+      }));
+
+    return res.json({
+      identifier: parsed.data,
+      title: String(metadata.title ?? parsed.data),
+      creator: metadata.creator ?? null,
+      description: metadata.description ?? null,
+      rights: rights || "Not stated by the item; verify rights before reuse.",
+      licenseUrl: metadata.licenseurl ?? null,
+      files,
+      warning: "Public metadata does not grant reuse rights. Review the item's rights and access terms before downloading or redistributing.",
+    });
+  } catch {
+    return res.status(502).json({ error: "Could not retrieve Internet Archive metadata." });
+  }
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",

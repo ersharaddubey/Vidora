@@ -58,7 +58,7 @@ async function inspectVideoMetadata(url: string): Promise<MediaMeta | null> {
 
 
 type ArchiveResult = { identifier: string; title: string; creator?: string | string[] | null; rights: string; licenseUrl?: string | null; warning: string; files: { name: string; format: string; size: number | null; sourceUrl: string }[] };
-type PlatformCard = {
+type InstagramStatus = { configured: boolean; connected: boolean; username?: string | null; reason?: string | null };\ntype InstagramMedia = { id: string; caption: string; mediaType: string; mediaUrl: string | null; permalink: string | null; timestamp: string | null };\ntype PlatformCard = {
   id: string; name: string; category: string; authorization: string;
   capabilities: string[]; limitations: string; integrationStatus: string;
 };
@@ -69,8 +69,8 @@ function PlatformsPage() {
   const [archiveId, setArchiveId] = useState("");
   const [archive, setArchive] = useState<ArchiveResult | null>(null);
   const [archiveError, setArchiveError] = useState("");
-  const [archiveLoading, setArchiveLoading] = useState(false);
-  async function lookupArchive() {
+  const [archiveLoading, setArchiveLoading] = useState(false);\n  const [instagramStatus, setInstagramStatus] = useState<InstagramStatus>({ configured: false, connected: false });\n  const [instagramMedia, setInstagramMedia] = useState<InstagramMedia[]>([]);\n  const [instagramMediaError, setInstagramMediaError] = useState("");\n  const [instagramMediaLoading, setInstagramMediaLoading] = useState(false);
+  async function loadInstagramMedia() {\n    setInstagramMediaError(""); setInstagramMediaLoading(true);\n    try {\n      const response = await fetch(`${API}/api/v1/accounts/instagram/media`, { credentials: "include" });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error ?? "Could not load authorized Instagram media.");\n      setInstagramMedia(data.items as InstagramMedia[]);\n    } catch (err) { setInstagramMediaError(err instanceof Error ? err.message : "Could not load Instagram media."); }\n    finally { setInstagramMediaLoading(false); }\n  }\n  async function disconnectInstagram() {\n    try {\n      const response = await fetch(`${API}/api/v1/accounts/instagram`, { method: "DELETE", credentials: "include" });\n      if (!response.ok) throw new Error("Could not disconnect Instagram.");\n      setInstagramStatus(old => ({ ...old, connected: false, username: null })); setInstagramMedia([]);\n    } catch (err) { setInstagramMediaError(err instanceof Error ? err.message : "Could not disconnect Instagram."); }\n  }\n  async function lookupArchive() {
     setArchive(null);
     setArchiveError("");
     const identifier = archiveId.trim();
@@ -104,14 +104,14 @@ function PlatformsPage() {
     <div className="platform-notice"><ShieldCheck size={18}/><span><b>Authorization first</b><small>No password collection, private scraping, DRM bypass or hidden stream extraction. Provider connections remain inactive until official credentials and consent are configured.</small></span></div>
     {loading ? <div className="empty-state">Loading platform catalog…</div> : error ? <div className="empty-state">{error}</div> :
       <div className="platform-grid">{platforms.map(platform => <article className="platform-card" key={platform.id}>
-        <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">{platform.integrationStatus === "connected" ? "Connected" : "Setup required"}</span></div>
+        <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">{platform.id === "instagram" && instagramStatus.connected ? `Connected · @${instagramStatus.username ?? "account"}` : "Setup required"}</span></div>
         <h3>{platform.name}</h3><small className="platform-category">{platform.category.replace("-", " ")}</small>
         <p>{platform.authorization}</p>
         <strong>Authorized capabilities</strong><ul>{platform.capabilities.map(capability => <li key={capability}>{capability}</li>)}</ul>
         <div className="platform-limit">{platform.limitations}</div>
-        <button className="connect-btn" type="button" disabled={platform.integrationStatus !== "connected"} title="Provider OAuth credentials and secure account storage are not configured yet">{platform.integrationStatus === "connected" ? "Manage connection" : "Connect account · setup required"}</button>
+        {platform.id === "instagram" ? <button className="connect-btn" type="button" disabled={!instagramStatus.configured && !instagramStatus.connected} onClick={() => { instagramStatus.connected ? void loadInstagramMedia() : window.location.assign(`${API}/api/v1/accounts/instagram/start`); }}>{instagramStatus.connected ? "Load authorized media" : "Connect Instagram account"}</button> : <button className="connect-btn" type="button" disabled title="This provider does not yet have an implemented official account connection.">Connect account · not available</button>}
       </article>)}</div>}
-    <article className="archive-lookup">
+    {instagramStatus.connected && <article className="archive-lookup">\n      <div><div className="eyebrow"><span className="eyebrow-line" /> ACCOUNT-AUTHORIZED LIBRARY</div><h3>Instagram media · @{instagramStatus.username}</h3><p>Only media returned by Instagram for the connected professional account is listed. Copy a post link and paste it on Home to check download eligibility.</p><button className="primary-btn" disabled={instagramMediaLoading} onClick={loadInstagramMedia}>{instagramMediaLoading ? "Loading…" : "Refresh media"}</button> <button className="clear-btn" onClick={disconnectInstagram}>Disconnect account</button>\n      {instagramMediaError && <p className="archive-error" role="alert">{instagramMediaError}</p>}\n      <div className="archive-files">{instagramMedia.length ? instagramMedia.map(item => <div key={item.id}><span>{item.caption || `Instagram ${item.mediaType.toLowerCase()}`}</span><small>{item.mediaType} · {item.timestamp ?? "Date unavailable"} {item.permalink && <a href={item.permalink} target="_blank" rel="noreferrer">Open post</a>}</small>{item.permalink && <button className="text-action" onClick={() => { void navigator.clipboard.writeText(item.permalink!).then(() => setInstagramMediaError("Post link copied. Paste it on Home to check download eligibility.")).catch(() => setInstagramMediaError("Clipboard unavailable; copy the post link from Instagram.")); }}>Copy post link</button>}</div>) : <small>{instagramMediaLoading ? "Loading account media…" : "No authorized media returned yet."}</small>}</div>\n    </article>}\n    <article className="archive-lookup">
       <div><div className="eyebrow"><span className="eyebrow-line" /> PUBLIC ARCHIVE</div><h3>Internet Archive lookup</h3><p>Find public item metadata and files the Archive exposes. Review item rights before reuse.</p></div>
       <div className="archive-search"><input value={archiveId} onChange={event => setArchiveId(event.target.value)} onKeyDown={event => event.key === "Enter" && lookupArchive()} placeholder="Enter an item identifier (e.g. opensource_movies)" aria-label="Internet Archive item identifier"/><button className="primary-btn" disabled={archiveLoading} onClick={lookupArchive}>{archiveLoading ? "Looking up…" : "Find item"}</button></div>
       {archiveError && <p className="archive-error" role="alert">{archiveError}</p>}
@@ -158,7 +158,7 @@ export default function App() {
         body: JSON.stringify({ url: url.trim() }),
       });
       const data = await response.json() as Inspection;
-      if (classified.recognized && !data.supported) {
+      if (classified.recognized && classified.platform === "instagram") {\n        const authorizedResponse = await fetch(`${API}/api/v1/accounts/resolve`, {\n          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },\n          body: JSON.stringify({ url: url.trim() }),\n        });\n        const authorized = await authorizedResponse.json() as Inspection;\n        if (authorizedResponse.ok && authorized.supported && authorized.downloadUrl) {\n          setResult(authorized); setMeta(await inspectVideoMetadata(authorized.downloadUrl)); return;\n        }\n        setResult({ supported: false, message: authorized.message ?? "This Instagram post is not available through the connected account." });\n      } else if (classified.recognized && !data.supported) {
         setResult({
           supported: false,
           message: `${classified.name} link recognized. ${classified.message} This link is not a direct media file, so Videofoundery will not show a misleading Download button.`,

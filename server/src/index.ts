@@ -8,6 +8,7 @@ import { isIP } from "node:net";
 import { z } from "zod";
 import { matchPlatform, platformCatalog } from "./platformCatalog.js";
 import { getDirectMediaFormat } from "./mediaFormats.js";
+import { createInstagramAccountRouter } from "./instagramOAuth.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 4000);
@@ -15,9 +16,11 @@ const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(cors({ origin: clientOrigin }));
+app.use(cors({ origin: clientOrigin, credentials: true }));
 app.use(express.json({ limit: "16kb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false }));
+
+app.use("/api/v1/accounts", createInstagramAccountRouter());
 
 app.get("/api/v1/integrations", (_req, res) => {
   res.json({

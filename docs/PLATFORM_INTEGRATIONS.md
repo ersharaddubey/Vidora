@@ -58,3 +58,33 @@ No provider is marked connected until the above provider-specific implementation
 ## User-facing connection readiness
 
 Platform cards show an explicit setup-required state until provider OAuth is implemented and configured. A future connection release must add provider-specific authorization-code + state/PKCE handling, authenticated Videofoundery users, encrypted token storage, token refresh, revocation and account-disconnect controls. Never mark a provider connected based only on a client-side flag.
+
+
+## Implemented connection slice (Instagram professional accounts)
+
+The optional Instagram connection is implemented as a server-side OAuth authorization-code flow for Meta's **Instagram API with Instagram Login** configuration:
+
+- `GET /api/v1/accounts/status` — reports whether this browser session has an account connection and whether server credentials are configured.
+- `GET /api/v1/accounts/instagram/start` — creates a short-lived, single-use state record bound to a random HttpOnly browser-session cookie, then redirects to Instagram authorization.
+- `GET /api/v1/accounts/instagram/callback` — validates and consumes state, exchanges the code server-side, upgrades to a long-lived token, encrypts it with AES-256-GCM and stores it in MongoDB.
+- `GET /api/v1/accounts/instagram/media` — lists media returned by the connected professional account's official API.
+- `POST /api/v1/accounts/resolve` — checks a pasted Instagram permalink against the connected account's API media list. Only a matching owner-authorized video can produce a Download action.
+- `DELETE /api/v1/accounts/instagram` — removes the locally stored connection.
+
+The shared Home paste-link workflow remains the same. If the link is an Instagram post, Videofoundery checks the connected account's official media library. If the account is not connected or the post is not returned by the API, no download is offered. Direct HTTPS media URLs continue through the existing direct-file path without requiring an account.
+
+### Required server configuration
+
+Set `MONGODB_URI`, `INSTAGRAM_CLIENT_ID`, `INSTAGRAM_CLIENT_SECRET`, `INSTAGRAM_REDIRECT_URI`, and `TOKEN_ENCRYPTION_KEY` as server environment variables. Generate the encryption key with `openssl rand -base64 32`. Never put secrets in Vite variables, the client bundle, Git, or chat. The callback URL must exactly match the redirect URI configured in the Meta developer dashboard. The Instagram app ID/secret are the credentials for the Instagram Login product, not automatically the generic Meta app credentials.
+
+This implementation targets Meta's classic **Instagram API with Instagram Login** / Business Login setup and the `instagram_business_basic` permission. Meta may present different Unified Login configuration for some newer apps; verify the authorization URL, app product, and callback configuration in the actual developer dashboard before enabling it in production. App review, tester roles and account eligibility may also limit access. No credentialed end-to-end test can pass until the owner configures a real Meta developer app and MongoDB.
+
+### Security and current limits
+
+- OAuth state is random, single-use, expires after 10 minutes and is bound to a random HttpOnly browser-session cookie.
+- Provider tokens are never returned to the browser; MongoDB stores only AES-256-GCM ciphertext.
+- Production session cookies use Secure and SameSite=None for cross-origin deployments; configure frontend/API CORS to the exact frontend origin and serve both over HTTPS.
+- Disconnect deletes the stored token record. Users can also revoke app access in Instagram/Meta account settings.
+- This first slice lists up to 25 API-returned items and resolves only videos returned by the connected professional account. It does not access personal accounts, arbitrary public posts, private content, stories, or DRM-protected content.
+- Token expiry is respected; reconnect is required after expiry in this first release (automatic refresh is not yet implemented).
+- All other platform cards remain disabled until a documented provider-specific authorization and media workflow is implemented.

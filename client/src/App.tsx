@@ -140,7 +140,11 @@ export default function App() {
   const cancelled = useRef(new Set<string>());
   const itemsRef = useRef(history);
 
-  useEffect(() => { itemsRef.current = history; localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 100))); }, [history]);
+  useEffect(() => {
+    itemsRef.current = history;
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 100))); }
+    catch { setNotice("Download history could not be saved in browser storage. Completed files already saved to your device are unaffected."); }
+  }, [history]);
 
   function patchItem(id: string, patch: Partial<DownloadItem>) {
     setHistory(old => old.map(item => item.id === id ? { ...item, ...patch } : item));
@@ -191,27 +195,41 @@ export default function App() {
     const previous = resume ? (chunks.current.get(item.id) ?? []) : [];
     cancelled.current.delete(item.id);
     let received = previous.reduce((sum, part) => sum + new Blob([part]).size, 0);
-    patchItem(item.id, { status: "downloading", error: undefined, received, progress: item.total ? Math.min(99, received / item.total * 100) : 0 });
+    let total: number | null = item.total;
+    patchItem(item.id, { status: "downloading", error: undefined, received, progress: total ? Math.min(99, received / total * 100) : 0 });
     try {
       const headers = new Headers();
       if (resume && received > 0) headers.set("Range", `bytes=${received}-`);
       const response = await fetch(item.url, { headers, signal: controller.signal, mode: "cors" });
       if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
       let parts = previous;
-      let total: number | null = Number(response.headers.get("Content-Length")) || item.total;
+      const contentLength = Number(response.headers.get("Content-Length")) || null;
       const range = response.headers.get("Content-Range");
-      const rangeSupported = response.status === 206 && Boolean(range);
-      if (resume && received > 0 && !rangeSupported) { parts = []; received = 0; }
-      if (response.status === 206 && range) {
-        const match = range.match(/\/(\d+)$/);
-        if (match) total = Number(match[1]);
+      // Content-Range is not always exposed by cross-origin servers. HTTP 206 itself
+      // confirms a partial response; when the server ignores Range (200), restart cleanly.
+      if (resume && received > 0 && response.status !== 206) {
+        parts = [];
+        received = 0;
+        chunks.current.set(item.id, parts);
+      }
+      if (response.status === 206) {
+        const match = range?.match(/^bytes (\d+)-(\d+)\/(\d+|\*)$/);
+        if (match && Number(match[1]) !== received) {
+          throw new Error("The source returned an unexpected byte range. Retry the download from the beginning.");
+        }
+        if (match && match[3] !== "*") total = Number(match[3]);
+        else if (contentLength) total = item.total ?? received + contentLength;
+      } else {
+        total = contentLength ?? item.total;
       }
       if (!response.body) throw new Error("This browser cannot stream the response.");
       const reader = response.body.getReader();
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        parts = [...parts, value];
+        // Mutate the chunk list instead of copying the entire array for every chunk.
+        // This avoids quadratic copying for large media files.
+        parts.push(value);
         received += value.byteLength;
         chunks.current.set(item.id, parts);
         patchItem(item.id, { received, total, progress: total ? Math.min(99, received / total * 100) : 0 });
@@ -221,7 +239,9 @@ export default function App() {
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl; anchor.download = item.filename; document.body.appendChild(anchor);
-      anchor.click(); anchor.remove(); URL.revokeObjectURL(objectUrl);
+      anchor.click(); anchor.remove();
+      // Give the browser time to begin consuming the object URL before releasing it.
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
       patchItem(item.id, { status: "completed", received: blob.size, total: blob.size, progress: 100 });
       setNotice("Download completed. Your browser saved the file.");
     } catch (error) {
@@ -229,7 +249,7 @@ export default function App() {
         chunks.current.delete(item.id);
         patchItem(item.id, { status: "cancelled", received: 0, progress: 0 });
       } else if (controller.signal.aborted) {
-        patchItem(item.id, { status: "paused", received, progress: item.total ? received / item.total * 100 : 0 });
+        patchItem(item.id, { status: "paused", received, total, progress: total ? Math.min(99, received / total * 100) : 0 });
       } else {
         patchItem(item.id, { status: "failed", received, error: error instanceof Error ? error.message : "Download failed." });
       }

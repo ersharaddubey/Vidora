@@ -61,6 +61,7 @@ async function inspectVideoMetadata(url: string): Promise<MediaMeta | null> {
 }
 
 
+type ArchiveResult = { identifier: string; title: string; creator?: string | string[] | null; rights: string; licenseUrl?: string | null; warning: string; files: { name: string; format: string; size: number | null; sourceUrl: string }[] };
 type PlatformCard = {
   id: string; name: string; category: string; authorization: string;
   capabilities: string[]; limitations: string; integrationStatus: string;
@@ -69,6 +70,30 @@ function PlatformsPage() {
   const [platforms, setPlatforms] = useState<PlatformCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [archiveId, setArchiveId] = useState("");
+  const [archive, setArchive] = useState<ArchiveResult | null>(null);
+  const [archiveError, setArchiveError] = useState("");
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  async function lookupArchive() {
+    setArchive(null);
+    setArchiveError("");
+    const identifier = archiveId.trim();
+    if (!/^[a-zA-Z0-9._-]{1,100}$/.test(identifier)) {
+      setArchiveError("Enter a valid Internet Archive item identifier.");
+      return;
+    }
+    setArchiveLoading(true);
+    try {
+      const response = await fetch(`${API}/api/v1/archive/${encodeURIComponent(identifier)}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Archive lookup failed.");
+      setArchive(data as ArchiveResult);
+    } catch (err) {
+      setArchiveError(err instanceof Error ? err.message : "Archive lookup failed.");
+    } finally {
+      setArchiveLoading(false);
+    }
+  }
   useEffect(() => {
     let live = true;
     fetch(`${API}/api/v1/integrations`)
@@ -89,6 +114,12 @@ function PlatformsPage() {
         <strong>Authorized capabilities</strong><ul>{platform.capabilities.map(capability => <li key={capability}>{capability}</li>)}</ul>
         <div className="platform-limit">{platform.limitations}</div>
       </article>)}</div>}
+    <article className="archive-lookup">
+      <div><div className="eyebrow"><span className="eyebrow-line" /> PUBLIC ARCHIVE</div><h3>Internet Archive lookup</h3><p>Find public item metadata and files the Archive exposes. Review item rights before reuse.</p></div>
+      <div className="archive-search"><input value={archiveId} onChange={event => setArchiveId(event.target.value)} onKeyDown={event => event.key === "Enter" && lookupArchive()} placeholder="Enter an item identifier (e.g. opensource_movies)" aria-label="Internet Archive item identifier"/><button className="primary-btn" disabled={archiveLoading} onClick={lookupArchive}>{archiveLoading ? "Looking up…" : "Find item"}</button></div>
+      {archiveError && <p className="archive-error" role="alert">{archiveError}</p>}
+      {archive && <div className="archive-result"><h4>{archive.title}</h4><small>{archive.identifier}{archive.creator ? " · " + (Array.isArray(archive.creator) ? archive.creator.join(", ") : archive.creator) : ""}</small><p><b>Rights:</b> {archive.rights} {archive.licenseUrl && <a href={archive.licenseUrl} target="_blank" rel="noreferrer">View license</a>}</p><div className="archive-files">{archive.files.length ? archive.files.map(file => <a key={file.name} href={file.sourceUrl} target="_blank" rel="noreferrer"><span>{file.name}</span><small>{file.format}{file.size ? " · " + formatBytes(file.size) : ""}</small></a>) : <small>No candidate media files were listed for this item.</small>}</div><p className="archive-warning">{archive.warning}</p></div>}
+    </article>
     <p className="platform-footnote">This release includes provider discovery and safe classification only. OAuth login, live metadata retrieval and provider-specific import are not enabled until each provider's credentials, scopes, review requirements and secure token storage are implemented.</p>
   </section>;
 }
@@ -229,7 +260,8 @@ export default function App() {
         {[
           { name: "Home", icon: <Sparkles size={18} /> },
           { name: "Downloads", icon: <ArrowDownToLine size={18} />, count: activeDownloads.length },
-          { name: "My Library", icon: <FolderOpen size={18} /> },\n          { name: "Platforms", icon: <Globe2 size={18} /> },
+          { name: "My Library", icon: <FolderOpen size={18} /> },
+          { name: "Platforms", icon: <Globe2 size={18} /> },
         ].map(item => <button key={item.name} className={`nav-item ${active === item.name ? "active" : ""}`} onClick={() => setActive(item.name)}>{item.icon}{item.name}{item.count ? <span className="nav-count">{item.count}</span> : null}</button>)}
         <div className="sidebar-bottom"><div className="pro-card"><div className="pro-icon"><Zap size={16} /></div><strong>Made for quality</strong><p>Save authorized media with a clean, reliable workflow.</p></div><div className="profile"><div className="avatar">V</div><div><strong>Vidora User</strong><small>Personal workspace</small></div><span className="online-dot" /></div></div>
       </aside>

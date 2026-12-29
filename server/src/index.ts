@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
 import { isIP } from "node:net";
 import { z } from "zod";
+import { matchPlatform, platformCatalog } from "./platformCatalog.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 4000);
@@ -16,6 +17,43 @@ app.use(helmet());
 app.use(cors({ origin: clientOrigin }));
 app.use(express.json({ limit: "16kb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false }));
+
+app.get("/api/v1/integrations", (_req, res) => {
+  res.json({
+    integrations: platformCatalog,
+    note: "Catalog entries describe supported authorization paths. Provider OAuth credentials and live account connections are not configured in this build.",
+  });
+});
+
+app.post("/api/v1/links/classify", (req, res) => {
+  const parsed = inspectSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Please provide a valid URL." });
+
+  let url: URL;
+  try { url = new URL(parsed.data.url); }
+  catch { return res.status(400).json({ error: "Invalid URL." }); }
+
+  if (url.protocol !== "https:") return res.status(400).json({ error: "Only HTTPS links are supported." });
+  const hostname = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  if (blockedHosts.has(hostname) || isPrivateIp(hostname) || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
+    return res.status(400).json({ error: "This host is not allowed." });
+  }
+
+  const platform = matchPlatform(hostname);
+  if (!platform) return res.json({ recognized: false, authorizedIntegrationAvailable: false, message: "No platform adapter is registered for this host. A direct media URL can still be inspected separately." });
+  return res.json({
+    recognized: true,
+    platform: platform.id,
+    name: platform.name,
+    category: platform.category,
+    integrationStatus: platform.integrationStatus,
+    authorization: platform.authorization,
+    capabilities: platform.capabilities,
+    limitations: platform.limitations,
+    authorizedIntegrationAvailable: false,
+    message: "Platform recognized. Connect its official account integration when credentials and consent flow are configured; this link will not be scraped or downloaded directly.",
+  });
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({

@@ -7,7 +7,7 @@ The API exposes:
 - `GET /api/v1/integrations` — provider catalog, authorization route, capabilities, limitations and explicit `not-configured` status.
 - `POST /api/v1/links/classify` — HTTPS-only hostname classification. It does not fetch the submitted URL or scrape platform pages.
 
-Catalog providers: YouTube, Instagram, Facebook, TikTok, WhatsApp, Telegram, ShareChat, Moj, Josh, JioHotstar, Vimeo, Google Drive, Dropbox and Internet Archive. India-focused providers are included for link recognition; recognition does not imply an account connection or permission to download. The link classifier identifies provider domains only; recognition does not imply an active account connection.
+The catalog prioritizes services used in India: ShareChat, Moj, Josh and Chingari, alongside Instagram, Facebook, Threads, Snapchat, X, Pinterest, LinkedIn, Reddit, Discord, WhatsApp and Telegram. YouTube, Vimeo, JioHotstar and Internet Archive remain listed for their respective media workflows. TikTok, Google Drive and Dropbox are not in the current social-platform catalog. A recognized host is only a label for routing; it does not imply an account connection or permission to download.
 
 ## Provider boundaries
 
@@ -16,17 +16,29 @@ Catalog providers: YouTube, Instagram, Facebook, TikTok, WhatsApp, Telegram, Sha
 | YouTube | Official Data API for public metadata; creator's own export route | Data API is not a general-purpose video download endpoint. |
 | Instagram | Meta Instagram Platform APIs for eligible professional accounts | Requires Meta app approval and explicit owner consent; not a general-purpose downloader. |
 | Facebook | Meta Graph API for permitted Page/account workflows | Requires approved permissions and app review; private content is not exposed. |
-| TikTok | TikTok for Developers APIs and approved OAuth scopes | Access depends on product approval; no scraping or stream extraction. |
+| Threads | Official Meta Threads API for eligible accounts | Requires approved scopes; no arbitrary public media extraction. |
+| Snapchat | Official Snap developer products where available | Private Snaps and chats are not accessible through public links. |
+| X | Official X API under the applicable developer access | API access depends on plan and terms; no scraping. |
+| Pinterest | Official Pinterest API for authorized accounts | Private boards and restricted content require permission. |
+| LinkedIn | Official LinkedIn products and approved scopes | API access is restricted; no profile or media scraping. |
+| Reddit | Official Reddit API with an approved application | Respect API terms, subreddit rules and content-owner rights. |
+| Discord | OAuth2 and authorized bot workflows | Private server content requires explicit app/bot authorization. |
 | WhatsApp | WhatsApp Business Platform for opted-in business messaging; open shared links in WhatsApp | Personal chats and private media are not accessible to Videofoundery. |
 | Telegram | Public links and user-added bots using the Bot API | Private chats/channels are not accessible without authorization; Bot API is not a personal-account media API. |
 | ShareChat | Public link recognition; official partner/API access only if provided | No assumed general-purpose download API. |
 | Moj | Public link recognition; official partner/API access only if provided | No assumed general-purpose download API. |
-| Josh | Public link recognition; official partner/API access only if provided | No assumed general-purpose download API. |
+| Josh | Public link recognition; official partner/API access only if provided | Current app features include live calls/chat; no assumed general-purpose download API. |
+| Chingari | Public link recognition; official partner/API access only if provided | No assumed general-purpose download API; respect paid content and creator permissions. |
 | JioHotstar | Recognize title links and open the original service | Subscription/DRM-protected streams cannot be downloaded or extracted by Videofoundery. |
 | Vimeo | Official API for authorized account metadata and owner-enabled downloadable files | Requires owner authorization and applicable API scopes. |
-| Google Drive | Drive API for files accessible to the OAuth-connected account | Requires explicit OAuth consent and file permissions. |
-| Dropbox | Dropbox API for files accessible to the OAuth-connected account | Requires explicit OAuth consent and file permissions. |
 | Internet Archive | Official metadata/item APIs and files offered by the item | Verify item-level rights and access terms. |
+
+## Important product behavior
+
+- Platform recognition means only that Videofoundery identifies the domain and displays the correct platform name.
+- The current catalog does not provide OAuth login, account connection, or platform video downloading.
+- The Download button must appear only when the URL is a direct media file that the browser can access and the user has permission to save.
+- Never claim a social post can be downloaded just because its domain is recognized.
 
 ## Required production work before activating connections
 
@@ -38,12 +50,11 @@ Catalog providers: YouTube, Instagram, Facebook, TikTok, WhatsApp, Telegram, Sha
 6. Use documented provider APIs only; honor quotas, rate limits, terms and takedown requests.
 7. Add provider-specific contract tests with mocked API responses.
 8. Add MongoDB models for connected accounts, imported assets, sync cursors and audit events.
-9. Add a queue for sync/import jobs and resumable storage for large authorized files.
+9. Add a queue for sync/import jobs and resumable authorized imports only where permitted.
 10. Add user-facing consent, retention, deletion and export controls.
 
 No provider is marked connected until the above provider-specific implementation and credential configuration are complete.
 
-
 ## User-facing connection readiness
 
-The web client now classifies known social URLs before presenting direct-file download actions. Platform cards show an explicit setup-required state until provider OAuth is implemented and configured. A future connection release must add provider-specific authorization-code + state/PKCE handling, authenticated Videofoundery users, encrypted token storage, token refresh, revocation and account-disconnect controls. Never mark a provider connected based only on a client-side flag.
+Platform cards show an explicit setup-required state until provider OAuth is implemented and configured. A future connection release must add provider-specific authorization-code + state/PKCE handling, authenticated Videofoundery users, encrypted token storage, token refresh, revocation and account-disconnect controls. Never mark a provider connected based only on a client-side flag.

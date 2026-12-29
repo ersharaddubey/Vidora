@@ -109,7 +109,7 @@ export default function App() {
     controllers.current.set(item.id, controller);
     const previous = resume ? (chunks.current.get(item.id) ?? []) : [];
     cancelled.current.delete(item.id);
-    let received = previous.reduce((sum, part) => sum + (part instanceof Blob ? part.size : part instanceof ArrayBuffer ? part.byteLength : part.length), 0);
+    let received = previous.reduce((sum, part) => sum + new Blob([part]).size, 0);
     patchItem(item.id, { status: "downloading", error: undefined, received, progress: item.total ? Math.min(99, received / item.total * 100) : 0 });
     try {
       const headers = new Headers();

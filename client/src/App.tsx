@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000";
-const HISTORY_KEY = "vidora.downloads.v1";
 
 type Inspection = {
   supported: boolean;
@@ -24,10 +23,6 @@ type DownloadItem = {
   quality: string; createdAt: number; error?: string;
 };
 
-function loadHistory(): DownloadItem[] {
-  try { return (JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as DownloadItem[]).map(item => item.status === "downloading" ? { ...item, status: "paused" as const, error: "Interrupted when the page was closed. Resume to retry; incomplete in-memory chunks were lost." } : item); }
-  catch { return []; }
-}
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value < 0) return "—";
   if (value < 1024) return value + " B";
@@ -133,18 +128,14 @@ export default function App() {
   const [meta, setMeta] = useState<MediaMeta | null>(null);
   const [platformMatch, setPlatformMatch] = useState<PlatformMatch | null>(null);
   const [active, setActive] = useState("Home");
-  const [history, setHistory] = useState<DownloadItem[]>(loadHistory);
+  const [history, setHistory] = useState<DownloadItem[]>([]);
   const [notice, setNotice] = useState("");
   const chunks = useRef(new Map<string, BlobPart[]>());
   const controllers = useRef(new Map<string, AbortController>());
   const cancelled = useRef(new Set<string>());
   const itemsRef = useRef(history);
 
-  useEffect(() => {
-    itemsRef.current = history;
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 100))); }
-    catch { setNotice("Download history could not be saved in browser storage. Completed files already saved to your device are unaffected."); }
-  }, [history]);
+  useEffect(() => { itemsRef.current = history; }, [history]);
 
   function patchItem(id: string, patch: Partial<DownloadItem>) {
     setHistory(old => old.map(item => item.id === id ? { ...item, ...patch } : item));
@@ -287,7 +278,7 @@ export default function App() {
   }
 
   const activeDownloads = history.filter(item => item.status === "downloading");
-  const shownItems = active === "Downloads" ? history : active === "My Library" ? history.filter(item => item.status === "completed") : [];
+  const shownItems = active === "Downloads" ? history : active === "Recent downloads" ? history.filter(item => item.status === "completed") : [];
 
   return (
     <div className="app-shell">
@@ -297,7 +288,7 @@ export default function App() {
         {[
           { name: "Home", icon: <Sparkles size={18} /> },
           { name: "Downloads", icon: <ArrowDownToLine size={18} />, count: activeDownloads.length },
-          { name: "My Library", icon: <FolderOpen size={18} /> },
+          { name: "Recent downloads", icon: <FolderOpen size={18} /> },
           { name: "Platforms", icon: <Globe2 size={18} /> },
         ].map(item => <button key={item.name} className={`nav-item ${active === item.name ? "active" : ""}`} onClick={() => setActive(item.name)}>{item.icon}{item.name}{item.count ? <span className="nav-count">{item.count}</span> : null}</button>)}
         <div className="sidebar-bottom"><div className="pro-card"><div className="pro-icon"><Zap size={16} /></div><strong>Made for quality</strong><p>Save authorized media with a clean, reliable workflow.</p></div><div className="profile"><div className="avatar">V</div><div><strong>Vidora User</strong><small>Personal workspace</small></div><span className="online-dot" /></div></div>
@@ -307,7 +298,7 @@ export default function App() {
         {active === "Platforms" ? <PlatformsPage /> : active === "Home" ? <section className="hero">
           <div className="eyebrow"><span className="eyebrow-line" /> YOUR MEDIA, SIMPLIFIED</div>
           <h1>Every format.<br /><span>One beautiful space.</span></h1>
-          <p className="hero-copy">Paste a direct media link to inspect its format, detect available video dimensions and save content you have permission to download.</p>
+          <p className="hero-copy">Paste a direct media link and save authorized media straight to your device. Vidora does not keep a copy of your downloaded file.</p>
           <div className="input-card">
             <div className="input-heading"><div className="input-icon"><Link2 size={18} /></div><div><strong>Paste your media link</strong><small>Paste a social link to identify its platform, or a direct MP4/WebM/MOV/M4V file to download</small></div></div>
             <div className="url-row"><input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && inspectLink()} placeholder="https://example.com/your-video.mp4" aria-label="Media URL" /><button className="paste-btn" onClick={pasteLink}><Clipboard size={16} /> Paste link</button></div>
@@ -315,10 +306,10 @@ export default function App() {
             {platformMatch && <div className="result-panel notice"><div className="result-title"><Globe2 size={17} /> {platformMatch.name} recognized</div><p>{platformMatch.message}</p><small>Account connection: {platformMatch.integrationStatus === "connected" ? "Connected" : "Not connected — open Platforms to review setup."}</small><div><button className="text-action" onClick={() => setActive("Platforms")}>Open platform connections</button></div></div>}
             {result && <div className={`result-panel ${result.supported ? "success" : "notice"}`}><div className="result-title">{result.supported ? <Check size={17} /> : <ShieldCheck size={17} />}{result.supported ? "Media link recognized" : "Link inspection"}</div><p>{result.error ?? result.message}</p>{result.supported && <div className="result-meta"><span>Format <b>{result.format?.toUpperCase()}</b></span><span>Resolution <b>{meta ? `${meta.label} · ${meta.width}×${meta.height}` : "Unavailable from source/browser"}</b></span><button onClick={startDownload}><ArrowDownToLine size={15} /> Download</button></div>}</div>}
           </div>
-          <div className="trust-row"><div><span className="trust-icon"><ShieldCheck size={17} /></span><span><b>Privacy first</b><small>No social passwords or cookies</small></span></div><div><span className="trust-icon"><Zap size={17} /></span><span><b>Direct downloads</b><small>Pause and resume where supported</small></span></div><div><span className="trust-icon"><Clock3 size={17} /></span><span><b>Source quality</b><small>No artificial upscaling claims</small></span></div></div>
+          <div className="trust-row"><div><span className="trust-icon"><ShieldCheck size={17} /></span><span><b>Privacy first</b><small>No file uploads or cloud copies</small></span></div><div><span className="trust-icon"><Zap size={17} /></span><span><b>Direct downloads</b><small>Pause and resume where supported</small></span></div><div><span className="trust-icon"><Clock3 size={17} /></span><span><b>Source quality</b><small>No artificial upscaling claims</small></span></div></div>
         </section> : <section className="downloads-page">
-          <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR MEDIA</div><h2>{active === "Downloads" ? "Download manager" : "My library"}</h2><p>{active === "Downloads" ? "Track, pause, resume and retry your active downloads." : "Your completed downloads in this browser."}</p></div><button className="clear-btn" onClick={clearHistory}><Trash2 size={15} /> Clear history</button></div>
-          {shownItems.length === 0 ? <div className="empty-state"><div className="empty-icon"><FolderOpen size={26} /></div><strong>{active === "Downloads" ? "No downloads yet" : "Your library is empty"}</strong><p>Inspect an authorized direct media link to get started.</p><button className="primary-btn" onClick={() => setActive("Home")}>Add a media link</button></div> :
+          <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR MEDIA</div><h2>{active === "Downloads" ? "Download manager" : "Recent downloads"}</h2><p>{active === "Downloads" ? "Track, pause, resume and retry your active downloads." : "Completed downloads in this tab only. Vidora does not upload or store your files."}</p></div><button className="clear-btn" onClick={clearHistory}><Trash2 size={15} /> Clear history</button></div>
+          {shownItems.length === 0 ? <div className="empty-state"><div className="empty-icon"><FolderOpen size={26} /></div><strong>{active === "Downloads" ? "No downloads yet" : "No completed downloads in this session"}</strong><p>Inspect an authorized direct media link to get started.</p><button className="primary-btn" onClick={() => setActive("Home")}>Add a media link</button></div> :
             <div className="download-list">{shownItems.map(item => <article className="download-card" key={item.id}><div className="file-icon"><Film size={20} /></div><div className="file-info"><strong>{item.filename}</strong><small>{item.format.toUpperCase()} · {item.quality} · {formatBytes(item.received)}{item.total ? ` / ${formatBytes(item.total)}` : ""}</small><div className="progress-track"><div className="progress-fill" style={{ width: `${item.progress}%` }} /></div><small className="status-text">{item.status === "failed" ? item.error : item.status === "completed" ? "Completed" : item.status === "paused" ? "Paused" : item.status === "cancelled" ? "Cancelled" : "Downloading"}</small></div><div className="download-actions">{item.status === "downloading" ? <button title="Pause" onClick={() => pauseDownload(item.id)}><Pause size={16} /></button> : item.status === "paused" || item.status === "failed" ? <button title="Resume or retry" onClick={() => resumeDownload(item)}><Play size={16} /></button> : null}{item.status !== "completed" && <button title="Cancel" onClick={() => cancelDownload(item.id)}><X size={16} /></button>}</div></article>)}</div>}
         </section>}
         {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}><X size={14} /></button></div>}

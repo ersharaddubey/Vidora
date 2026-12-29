@@ -4,7 +4,7 @@
 GitHub Actions runs on pull requests targeting `main`, pushes to `main`, and manual dispatches. It installs frontend dependencies and runs the TypeScript/Vite production build; independently installs backend dependencies, runs Vitest, and builds the backend. The frontend `client/dist` output is uploaded as a short-lived Actions artifact. A green workflow confirms these checks only; it does not prove real-provider OAuth or production deployment.
 
 ## Frontend preview on Vercel
-1. Import `ersharaddubey/Vidora` in Vercel and connect the GitHub repository.
+1. Import `ersharaddubey/videofoundery` in Vercel and connect the GitHub repository.
 2. Set Root Directory to `client`.
 3. Set Build Command to `npm run build` and Output Directory to `dist`.
 4. Add `VITE_API_BASE_URL` with the public Render API URL. This is public client configuration, not a secret.

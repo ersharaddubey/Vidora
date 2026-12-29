@@ -34,7 +34,7 @@ export const platformCatalog: PlatformDefinition[] = [
     integrationStatus: "not-configured",
   },
   {
-    id: "dropbox", name: "Dropbox", domains: ["dropbox.com", "www.dropbox.com", "dl.dropboxusercontent.com"], category: "cloud-storage",
+    id: "dropbox", name: "Dropbox", domains: ["dropbox.com", "dl.dropboxusercontent.com"], category: "cloud-storage",
     authorization: "Dropbox OAuth and the user's approved file access.",
     capabilities: ["List authorized files", "Import files available to the connected account"],
     limitations: "OAuth app keys and secure token storage are not configured yet; shared-link access must follow Dropbox permissions.",

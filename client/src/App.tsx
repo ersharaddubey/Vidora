@@ -70,6 +70,30 @@ function PlatformsPage() {
   const [platforms, setPlatforms] = useState<PlatformCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [archiveId, setArchiveId] = useState("");
+  const [archive, setArchive] = useState<ArchiveResult | null>(null);
+  const [archiveError, setArchiveError] = useState("");
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  async function lookupArchive() {
+    setArchive(null);
+    setArchiveError("");
+    const identifier = archiveId.trim();
+    if (!/^[a-zA-Z0-9._-]{1,100}$/.test(identifier)) {
+      setArchiveError("Enter a valid Internet Archive item identifier.");
+      return;
+    }
+    setArchiveLoading(true);
+    try {
+      const response = await fetch(`${API}/api/v1/archive/${encodeURIComponent(identifier)}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Archive lookup failed.");
+      setArchive(data as ArchiveResult);
+    } catch (err) {
+      setArchiveError(err instanceof Error ? err.message : "Archive lookup failed.");
+    } finally {
+      setArchiveLoading(false);
+    }
+  }
   useEffect(() => {
     let live = true;
     fetch(`${API}/api/v1/integrations`)

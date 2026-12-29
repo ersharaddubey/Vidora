@@ -24,7 +24,7 @@ type DownloadItem = {
 };
 
 function loadHistory(): DownloadItem[] {
-  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as DownloadItem[]; }
+  try { return (JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as DownloadItem[]).map(item => item.status === "downloading" ? { ...item, status: "paused" as const, error: "Interrupted when the page was closed. Resume to retry; incomplete in-memory chunks were lost." } : item); }
   catch { return []; }
 }
 function formatBytes(value: number): string {

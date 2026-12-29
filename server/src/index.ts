@@ -108,7 +108,7 @@ app.get("/api/v1/archive/:identifier", async (req, res) => {
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
-    service: "vidora-api",
+    service: "videofoundery-api",
     database: mongoose.connection.readyState === 1 ? "connected" : "not-configured",
     timestamp: new Date().toISOString(),
   });
@@ -185,17 +185,17 @@ app.use((_req, res) => res.status(404).json({ error: "Route not found." }));
 async function startServer() {
   if (process.env.MONGODB_URI) {
     await mongoose.connect(process.env.MONGODB_URI);
-    console.log("Vidora MongoDB connected");
+    console.log("Videofoundery MongoDB connected");
   } else {
     console.log("MONGODB_URI not set; running without persistence");
   }
 
   app.listen(port, () => {
-    console.log(`Vidora API listening on port ${port}`);
+    console.log(`Videofoundery API listening on port ${port}`);
   });
 }
 
 startServer().catch((error: unknown) => {
-  console.error("Vidora startup failed:", error);
+  console.error("Videofoundery startup failed:", error);
   process.exit(1);
 });

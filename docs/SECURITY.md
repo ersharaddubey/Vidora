@@ -1,4 +1,4 @@
-# Vidora security
+# Videofoundery security
 
 - Only HTTPS URLs are accepted by link inspection.
 - The initial inspector parses URLs locally and does not request user-supplied remote URLs.

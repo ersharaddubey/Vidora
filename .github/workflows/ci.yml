@@ -19,11 +19,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: client/package.json
-      - run: npm install --no-audit --no-fund
+      - name: Install pnpm
+        run: npm install -g pnpm@10.11.0
+      - run: pnpm install --no-frozen-lockfile
         working-directory: client
-      - run: npm run build
+      - run: pnpm build
         working-directory: client
       - uses: actions/upload-artifact@v4
         with:
@@ -39,11 +39,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: server/package.json
-      - run: npm install --no-audit --no-fund
+      - name: Install pnpm
+        run: npm install -g pnpm@10.11.0
+      - run: pnpm install --no-frozen-lockfile
         working-directory: server
-      - run: npm test
+      - run: pnpm test
         working-directory: server
-      - run: npm run build
+      - run: pnpm build
         working-directory: server

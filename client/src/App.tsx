@@ -236,7 +236,8 @@ export default function App() {
         {[
           { name: "Home", icon: <Sparkles size={18} /> },
           { name: "Downloads", icon: <ArrowDownToLine size={18} />, count: activeDownloads.length },
-          { name: "My Library", icon: <FolderOpen size={18} /> },\n          { name: "Platforms", icon: <Globe2 size={18} /> },
+          { name: "My Library", icon: <FolderOpen size={18} /> },
+          { name: "Platforms", icon: <Globe2 size={18} /> },
         ].map(item => <button key={item.name} className={`nav-item ${active === item.name ? "active" : ""}`} onClick={() => setActive(item.name)}>{item.icon}{item.name}{item.count ? <span className="nav-count">{item.count}</span> : null}</button>)}
         <div className="sidebar-bottom"><div className="pro-card"><div className="pro-icon"><Zap size={16} /></div><strong>Made for quality</strong><p>Save authorized media with a clean, reliable workflow.</p></div><div className="profile"><div className="avatar">V</div><div><strong>Vidora User</strong><small>Personal workspace</small></div><span className="online-dot" /></div></div>
       </aside>

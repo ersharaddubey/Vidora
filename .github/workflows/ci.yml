@@ -14,15 +14,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Pin npm version
-        run: npm install -g npm@10.8.2
+      - name: Install pnpm
+        run: npm install -g pnpm@10.11.0
       - name: Build frontend
         working-directory: client
         run: |
-          npm install --no-audit --no-fund --legacy-peer-deps
-          npm run build
+          pnpm install --no-frozen-lockfile
+          pnpm build
       - name: Build backend
         working-directory: server
         run: |
-          npm install
-          npm run build
+          pnpm install --no-frozen-lockfile
+          pnpm build

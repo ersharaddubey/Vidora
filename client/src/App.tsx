@@ -58,6 +58,8 @@ async function inspectVideoMetadata(url: string): Promise<MediaMeta | null> {
 
 
 type ArchiveResult = { identifier: string; title: string; creator?: string | string[] | null; rights: string; licenseUrl?: string | null; warning: string; files: { name: string; format: string; size: number | null; sourceUrl: string }[] };
+type InstagramStatus = { configured: boolean; connected: boolean; expired?: boolean; username?: string | null; reason?: string | null };
+type InstagramMedia = { id: string; caption: string; mediaType: string; mediaUrl: string | null; permalink: string | null; timestamp: string | null };
 type PlatformCard = {
   id: string; name: string; category: string; authorization: string;
   capabilities: string[]; limitations: string; integrationStatus: string;
@@ -70,6 +72,27 @@ function PlatformsPage() {
   const [archive, setArchive] = useState<ArchiveResult | null>(null);
   const [archiveError, setArchiveError] = useState("");
   const [archiveLoading, setArchiveLoading] = useState(false);
+  const [instagramStatus, setInstagramStatus] = useState<InstagramStatus>({ configured: false, connected: false });
+  const [instagramMedia, setInstagramMedia] = useState<InstagramMedia[]>([]);
+  const [instagramMediaError, setInstagramMediaError] = useState("");
+  const [instagramMediaLoading, setInstagramMediaLoading] = useState(false);
+  async function loadInstagramMedia() {
+    setInstagramMediaError(""); setInstagramMediaLoading(true);
+    try {
+      const response = await fetch(`${API}/api/v1/accounts/instagram/media`, { credentials: "include" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not load authorized Instagram media.");
+      setInstagramMedia(data.items as InstagramMedia[]);
+    } catch (err) { setInstagramMediaError(err instanceof Error ? err.message : "Could not load Instagram media."); }
+    finally { setInstagramMediaLoading(false); }
+  }
+  async function disconnectInstagram() {
+    try {
+      const response = await fetch(`${API}/api/v1/accounts/instagram`, { method: "DELETE", credentials: "include" });
+      if (!response.ok) throw new Error("Could not disconnect Instagram.");
+      setInstagramStatus(old => ({ ...old, connected: false, username: null })); setInstagramMedia([]);
+    } catch (err) { setInstagramMediaError(err instanceof Error ? err.message : "Could not disconnect Instagram."); }
+  }
   async function lookupArchive() {
     setArchive(null);
     setArchiveError("");
@@ -92,6 +115,10 @@ function PlatformsPage() {
   }
   useEffect(() => {
     let live = true;
+    fetch(`${API}/api/v1/accounts/status`, { credentials: "include" })
+      .then(response => response.json())
+      .then(data => { if (live) { setInstagramStatus(data as InstagramStatus); if (data.connected) void loadInstagramMedia(); } })
+      .catch(() => { if (live) setInstagramStatus({ configured: false, connected: false, reason: "Account status unavailable." }); });
     fetch(`${API}/api/v1/integrations`)
       .then(async response => { if (!response.ok) throw new Error("Could not load the integration catalog."); return response.json(); })
       .then(data => { if (live) setPlatforms(data.integrations as PlatformCard[]); })
@@ -101,23 +128,28 @@ function PlatformsPage() {
   }, []);
   return <section className="downloads-page platforms-page">
     <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> CONNECTED ECOSYSTEM</div><h2>Platform integrations</h2><p>Bring authorized media sources into one workspace. Connections activate only through official APIs and account-owner consent.</p></div></div>
-    <div className="platform-notice"><ShieldCheck size={18}/><span><b>Authorization first</b><small>No password collection, private scraping, DRM bypass or hidden stream extraction. Provider connections remain inactive until official credentials and consent are configured.</small></span></div>
+    <div className="platform-notice"><ShieldCheck size={18}/><span><b>Authorization first</b><small>No password collection, private scraping, DRM bypass or hidden stream extraction. Instagram connects only through its official professional-account API; other providers stay disabled until their official workflows are ready.</small></span></div>
     {loading ? <div className="empty-state">Loading platform catalog…</div> : error ? <div className="empty-state">{error}</div> :
       <div className="platform-grid">{platforms.map(platform => <article className="platform-card" key={platform.id}>
-        <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">{platform.integrationStatus === "connected" ? "Connected" : "Setup required"}</span></div>
+        <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">{platform.id === "instagram" && instagramStatus.connected ? `Connected · @${instagramStatus.username ?? "account"}` : "Setup required"}</span></div>
         <h3>{platform.name}</h3><small className="platform-category">{platform.category.replace("-", " ")}</small>
         <p>{platform.authorization}</p>
         <strong>Authorized capabilities</strong><ul>{platform.capabilities.map(capability => <li key={capability}>{capability}</li>)}</ul>
         <div className="platform-limit">{platform.limitations}</div>
-        <button className="connect-btn" type="button" disabled={platform.integrationStatus !== "connected"} title="Provider OAuth credentials and secure account storage are not configured yet">{platform.integrationStatus === "connected" ? "Manage connection" : "Connect account · setup required"}</button>
+        {platform.id === "instagram" ? <button className="connect-btn" type="button" disabled={!instagramStatus.configured && !instagramStatus.connected} onClick={() => { instagramStatus.connected && !instagramStatus.expired ? void loadInstagramMedia() : window.location.assign(`${API}/api/v1/accounts/instagram/start`); }}>{instagramStatus.connected ? (instagramStatus.expired ? "Reconnect Instagram" : "Load authorized media") : "Connect Instagram account"}</button> : <button className="connect-btn" type="button" disabled title="This provider does not yet have an implemented official account connection.">Connect account · not available</button>}
       </article>)}</div>}
+    {instagramStatus.connected && !instagramStatus.expired && <article className="archive-lookup">
+      <div><div className="eyebrow"><span className="eyebrow-line" /> ACCOUNT-AUTHORIZED LIBRARY</div><h3>Instagram media · @{instagramStatus.username}</h3><p>Only media returned by Instagram for the connected professional account is listed. Copy a post link and paste it on Home to check download eligibility.</p><button className="primary-btn" disabled={instagramMediaLoading} onClick={loadInstagramMedia}>{instagramMediaLoading ? "Loading…" : "Refresh media"}</button> <button className="clear-btn" onClick={disconnectInstagram}>Disconnect account</button></div>
+      {instagramMediaError && <p className="archive-error" role="alert">{instagramMediaError}</p>}
+      <div className="archive-files">{instagramMedia.length ? instagramMedia.map(item => <div key={item.id}><span>{item.caption || `Instagram ${item.mediaType.toLowerCase()}`}</span><small>{item.mediaType} · {item.timestamp ?? "Date unavailable"} {item.permalink && <a href={item.permalink} target="_blank" rel="noreferrer">Open post</a>}</small>{item.permalink && <button className="text-action" onClick={() => { void navigator.clipboard.writeText(item.permalink!).then(() => setInstagramMediaError("Post link copied. Paste it on Home to check download eligibility.")).catch(() => setInstagramMediaError("Clipboard unavailable; copy the post link from Instagram.")); }}>Copy post link</button>}</div>) : <small>{instagramMediaLoading ? "Loading account media…" : "No authorized media returned yet."}</small>}</div>
+    </article>}
     <article className="archive-lookup">
       <div><div className="eyebrow"><span className="eyebrow-line" /> PUBLIC ARCHIVE</div><h3>Internet Archive lookup</h3><p>Find public item metadata and files the Archive exposes. Review item rights before reuse.</p></div>
       <div className="archive-search"><input value={archiveId} onChange={event => setArchiveId(event.target.value)} onKeyDown={event => event.key === "Enter" && lookupArchive()} placeholder="Enter an item identifier (e.g. opensource_movies)" aria-label="Internet Archive item identifier"/><button className="primary-btn" disabled={archiveLoading} onClick={lookupArchive}>{archiveLoading ? "Looking up…" : "Find item"}</button></div>
       {archiveError && <p className="archive-error" role="alert">{archiveError}</p>}
       {archive && <div className="archive-result"><h4>{archive.title}</h4><small>{archive.identifier}{archive.creator ? " · " + (Array.isArray(archive.creator) ? archive.creator.join(", ") : archive.creator) : ""}</small><p><b>Rights:</b> {archive.rights} {archive.licenseUrl && <a href={archive.licenseUrl} target="_blank" rel="noreferrer">View license</a>}</p><div className="archive-files">{archive.files.length ? archive.files.map(file => <a key={file.name} href={file.sourceUrl} target="_blank" rel="noreferrer"><span>{file.name}</span><small>{file.format}{file.size ? " · " + formatBytes(file.size) : ""}</small></a>) : <small>No candidate media files were listed for this item.</small>}</div><p className="archive-warning">{archive.warning}</p></div>}
     </article>
-    <p className="platform-footnote">Provider connection buttons remain unavailable until OAuth credentials, consent scopes, encrypted token storage and disconnect handling are configured. Do not enter provider passwords into Videofoundery.</p>
+    <p className="platform-footnote">{instagramStatus.connected && !instagramStatus.expired ? `Instagram account @${instagramStatus.username ?? ""} is connected. Paste one of its post links on Home; Videofoundery will check it against the authorized media library before showing Download.` : instagramStatus.reason ?? "Instagram connection requires developer credentials, an HTTPS callback and MongoDB-backed encrypted token storage."} Other providers remain unavailable until their official account and media APIs are implemented. Never enter passwords or OTPs into Videofoundery.</p>
   </section>;
 }
 
@@ -136,6 +168,20 @@ export default function App() {
   const itemsRef = useRef(history);
 
   useEffect(() => { itemsRef.current = history; }, [history]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connectionResult = params.get("instagram_connection");
+    if (!connectionResult) return;
+    setActive("Platforms");
+    setNotice(connectionResult === "connected"
+      ? "Instagram account connected. Your authorized media is ready to check."
+      : params.get("reason") ?? "Instagram connection was not completed.");
+    params.delete("instagram_connection");
+    params.delete("reason");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
+  }, []);
 
   function patchItem(id: string, patch: Partial<DownloadItem>) {
     setHistory(old => old.map(item => item.id === id ? { ...item, ...patch } : item));
@@ -158,7 +204,17 @@ export default function App() {
         body: JSON.stringify({ url: url.trim() }),
       });
       const data = await response.json() as Inspection;
-      if (classified.recognized && !data.supported) {
+      if (classified.recognized && classified.platform === "instagram") {
+        const authorizedResponse = await fetch(`${API}/api/v1/accounts/resolve`, {
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url.trim() }),
+        });
+        const authorized = await authorizedResponse.json() as Inspection;
+        if (authorizedResponse.ok && authorized.supported && authorized.downloadUrl) {
+          setResult(authorized); setMeta(await inspectVideoMetadata(authorized.downloadUrl)); return;
+        }
+        setResult({ supported: false, message: authorized.message ?? "This Instagram post is not available through the connected account." });
+      } else if (classified.recognized && !data.supported) {
         setResult({
           supported: false,
           message: `${classified.name} link recognized. ${classified.message} This link is not a direct media file, so Videofoundery will not show a misleading Download button.`,

@@ -9,7 +9,9 @@ Premium dark MERN media utility for direct media URLs and explicitly authorized 
 
 ## Implemented in the current MVP
 
-- Responsive premium dark interface with a Platform Integrations workspace.\n- Provider catalog for YouTube, Vimeo, Google Drive, Dropbox and Internet Archive.\n- Safe HTTPS platform-link classification endpoint; provider authorization requirements and limitations are shown explicitly.
+- Responsive premium dark interface with a Platform Integrations workspace.
+- Provider catalog for YouTube, Vimeo, Google Drive, Dropbox and Internet Archive.
+- Safe HTTPS platform-link classification endpoint; provider authorization requirements and limitations are shown explicitly.
 - HTTPS direct-media URL inspection.
 - Resolution metadata probe using browser media metadata where the source permits it.
 - Resolution labels based on actual detected dimensions (2160p/4K, 1440p, 1080p, 720p or source pixel height). If metadata is unavailable, Vidora reports it as unknown rather than guessing.
@@ -20,7 +22,13 @@ Premium dark MERN media utility for direct media URLs and explicitly authorized 
 - Optional MongoDB connection and user-preference schema foundation.
 - GitHub Actions workflow to build the frontend and backend on pushes and pull requests.
 
-## Multi-platform integration status\n\nThe platform workspace currently provides provider discovery, authorization guidance and safe URL classification. It does **not** claim that any provider account is connected. OAuth flows, provider API credentials, secure token vault, live account metadata, provider-specific file import, webhook/sync jobs and background transfers remain unimplemented. YouTube Data API is for metadata and is not a general video download API. Vimeo file downloads require owner authorization and API scopes. Google Drive and Dropbox require explicit OAuth consent. Internet Archive item rights must be checked individually.\n\nTo activate a provider, configure its official developer application, implement its OAuth authorization-code flow with state/PKCE as appropriate, encrypt refresh tokens at rest, request minimum scopes, verify account ownership/consent, and implement only its documented endpoints. Never collect platform passwords.\n\n## Important download behavior
+## Multi-platform integration status
+
+The platform workspace currently provides provider discovery, authorization guidance and safe URL classification. It does **not** claim that any provider account is connected. OAuth flows, provider API credentials, secure token vault, live account metadata, provider-specific file import, webhook/sync jobs and background transfers remain unimplemented. YouTube Data API is for metadata and is not a general video download API. Vimeo file downloads require owner authorization and API scopes. Google Drive and Dropbox require explicit OAuth consent. Internet Archive item rights must be checked individually.
+
+To activate a provider, configure its official developer application, implement its OAuth authorization-code flow with state/PKCE as appropriate, encrypt refresh tokens at rest, request minimum scopes, verify account ownership/consent, and implement only its documented endpoints. Never collect platform passwords.
+
+## Important download behavior
 
 Downloads run in the browser and depend on source CORS policy, network stability, available memory and browser behavior. Paused download chunks are held in memory; refreshing or closing the tab loses incomplete chunks. Completed files are saved through the browser download mechanism. This MVP is not yet a native background download service.
 

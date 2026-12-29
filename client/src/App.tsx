@@ -33,10 +33,10 @@ function formatBytes(value: number): string {
 }
 function safeFilename(url: string, format: string): string {
   try {
-    const last = decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop() ?? "vidora-media");
+    const last = decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop() ?? "videofoundery-media");
     const clean = last.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100);
     return /\.[a-z0-9]{2,5}$/i.test(clean) ? clean : clean + "." + format;
-  } catch { return "vidora-media." + format; }
+  } catch { return "videofoundery-media." + format; }
 }
 async function inspectVideoMetadata(url: string): Promise<MediaMeta | null> {
   return new Promise((resolve) => {
@@ -117,7 +117,7 @@ function PlatformsPage() {
       {archiveError && <p className="archive-error" role="alert">{archiveError}</p>}
       {archive && <div className="archive-result"><h4>{archive.title}</h4><small>{archive.identifier}{archive.creator ? " · " + (Array.isArray(archive.creator) ? archive.creator.join(", ") : archive.creator) : ""}</small><p><b>Rights:</b> {archive.rights} {archive.licenseUrl && <a href={archive.licenseUrl} target="_blank" rel="noreferrer">View license</a>}</p><div className="archive-files">{archive.files.length ? archive.files.map(file => <a key={file.name} href={file.sourceUrl} target="_blank" rel="noreferrer"><span>{file.name}</span><small>{file.format}{file.size ? " · " + formatBytes(file.size) : ""}</small></a>) : <small>No candidate media files were listed for this item.</small>}</div><p className="archive-warning">{archive.warning}</p></div>}
     </article>
-    <p className="platform-footnote">Provider connection buttons remain unavailable until OAuth credentials, consent scopes, encrypted token storage and disconnect handling are configured. Do not enter provider passwords into Vidora.</p>
+    <p className="platform-footnote">Provider connection buttons remain unavailable until OAuth credentials, consent scopes, encrypted token storage and disconnect handling are configured. Do not enter provider passwords into Videofoundery.</p>
   </section>;
 }
 
@@ -161,7 +161,7 @@ export default function App() {
       if (classified.recognized && !data.supported) {
         setResult({
           supported: false,
-          message: `${classified.name} link recognized. ${classified.message} This link is not a direct media file, so Vidora will not show a misleading Download button.`,
+          message: `${classified.name} link recognized. ${classified.message} This link is not a direct media file, so Videofoundery will not show a misleading Download button.`,
         });
       } else {
         setResult({ ...data, error: response.ok ? undefined : data.error });
@@ -171,7 +171,7 @@ export default function App() {
         setMeta(detected);
       }
     } catch {
-      setResult({ supported: false, message: "Cannot reach Vidora API. Check that the backend is running." });
+      setResult({ supported: false, message: "Cannot reach Videofoundery API. Check that the backend is running." });
     } finally { setBusy(false); }
   }
 
@@ -283,7 +283,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActive("Home"); }}><span className="brand-mark"><Film size={21} /></span><span>vidora<span className="brand-dot">.</span></span></a>
+        <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActive("Home"); }}><span className="brand-mark"><Film size={21} /></span><span>videofoundery<span className="brand-dot">.</span></span></a>
         <div className="side-label">WORKSPACE</div>
         {[
           { name: "Home", icon: <Sparkles size={18} /> },
@@ -291,14 +291,14 @@ export default function App() {
           { name: "Recent downloads", icon: <FolderOpen size={18} /> },
           { name: "Platforms", icon: <Globe2 size={18} /> },
         ].map(item => <button key={item.name} className={`nav-item ${active === item.name ? "active" : ""}`} onClick={() => setActive(item.name)}>{item.icon}{item.name}{item.count ? <span className="nav-count">{item.count}</span> : null}</button>)}
-        <div className="sidebar-bottom"><div className="pro-card"><div className="pro-icon"><Zap size={16} /></div><strong>Made for quality</strong><p>Save authorized media with a clean, reliable workflow.</p></div><div className="profile"><div className="avatar">V</div><div><strong>Vidora User</strong><small>Personal workspace</small></div><span className="online-dot" /></div></div>
+        <div className="sidebar-bottom"><div className="pro-card"><div className="pro-icon"><Zap size={16} /></div><strong>Made for quality</strong><p>Save authorized media with a clean, reliable workflow.</p></div><div className="profile"><div className="avatar">V</div><div><strong>Videofoundery User</strong><small>Personal workspace</small></div><span className="online-dot" /></div></div>
       </aside>
       <main className="main-content">
         <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{active}</strong></div><div className="top-actions"><span className="secure-label"><ShieldCheck size={15} /> Private by design</span><div className="avatar small">V</div></div></header>
         {active === "Platforms" ? <PlatformsPage /> : active === "Home" ? <section className="hero">
           <div className="eyebrow"><span className="eyebrow-line" /> YOUR MEDIA, SIMPLIFIED</div>
           <h1>Every format.<br /><span>One beautiful space.</span></h1>
-          <p className="hero-copy">Paste a direct media link and save authorized media straight to your device. Vidora does not keep a copy of your downloaded file.</p>
+          <p className="hero-copy">Paste a direct media link and save authorized media straight to your device. Videofoundery does not keep a copy of your downloaded file.</p>
           <div className="input-card">
             <div className="input-heading"><div className="input-icon"><Link2 size={18} /></div><div><strong>Paste your media link</strong><small>Paste a social link to identify its platform, or a direct MP4/WebM/MOV/M4V file to download</small></div></div>
             <div className="url-row"><input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && inspectLink()} placeholder="https://example.com/your-video.mp4" aria-label="Media URL" /><button className="paste-btn" onClick={pasteLink}><Clipboard size={16} /> Paste link</button></div>
@@ -308,12 +308,12 @@ export default function App() {
           </div>
           <div className="trust-row"><div><span className="trust-icon"><ShieldCheck size={17} /></span><span><b>Privacy first</b><small>No file uploads or cloud copies</small></span></div><div><span className="trust-icon"><Zap size={17} /></span><span><b>Direct downloads</b><small>Pause and resume where supported</small></span></div><div><span className="trust-icon"><Clock3 size={17} /></span><span><b>Source quality</b><small>No artificial upscaling claims</small></span></div></div>
         </section> : <section className="downloads-page">
-          <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR MEDIA</div><h2>{active === "Downloads" ? "Download manager" : "Recent downloads"}</h2><p>{active === "Downloads" ? "Track, pause, resume and retry your active downloads." : "Completed downloads in this tab only. Vidora does not upload or store your files."}</p></div><button className="clear-btn" onClick={clearHistory}><Trash2 size={15} /> Clear history</button></div>
+          <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR MEDIA</div><h2>{active === "Downloads" ? "Download manager" : "Recent downloads"}</h2><p>{active === "Downloads" ? "Track, pause, resume and retry your active downloads." : "Completed downloads in this tab only. Videofoundery does not upload or store your files."}</p></div><button className="clear-btn" onClick={clearHistory}><Trash2 size={15} /> Clear history</button></div>
           {shownItems.length === 0 ? <div className="empty-state"><div className="empty-icon"><FolderOpen size={26} /></div><strong>{active === "Downloads" ? "No downloads yet" : "No completed downloads in this session"}</strong><p>Inspect an authorized direct media link to get started.</p><button className="primary-btn" onClick={() => setActive("Home")}>Add a media link</button></div> :
             <div className="download-list">{shownItems.map(item => <article className="download-card" key={item.id}><div className="file-icon"><Film size={20} /></div><div className="file-info"><strong>{item.filename}</strong><small>{item.format.toUpperCase()} · {item.quality} · {formatBytes(item.received)}{item.total ? ` / ${formatBytes(item.total)}` : ""}</small><div className="progress-track"><div className="progress-fill" style={{ width: `${item.progress}%` }} /></div><small className="status-text">{item.status === "failed" ? item.error : item.status === "completed" ? "Completed" : item.status === "paused" ? "Paused" : item.status === "cancelled" ? "Cancelled" : "Downloading"}</small></div><div className="download-actions">{item.status === "downloading" ? <button title="Pause" onClick={() => pauseDownload(item.id)}><Pause size={16} /></button> : item.status === "paused" || item.status === "failed" ? <button title="Resume or retry" onClick={() => resumeDownload(item)}><Play size={16} /></button> : null}{item.status !== "completed" && <button title="Cancel" onClick={() => cancelDownload(item.id)}><X size={16} /></button>}</div></article>)}</div>}
         </section>}
         {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}><X size={14} /></button></div>}
-        <footer className="footer"><span>© 2026 Vidora</span><span>Your media. Your quality. Your control.</span><span className="footer-status"><i /> {activeDownloads.length ? `${activeDownloads.length} active` : "Ready"}</span></footer>
+        <footer className="footer"><span>© 2026 Videofoundery</span><span>Your media. Your quality. Your control.</span><span className="footer-status"><i /> {activeDownloads.length ? `${activeDownloads.length} active` : "Ready"}</span></footer>
       </main>
     </div>
   );

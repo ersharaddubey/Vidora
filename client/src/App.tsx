@@ -16,6 +16,7 @@ type Inspection = {
   quality?: string;
 };
 type MediaMeta = { width: number; height: number; label: string };
+type PlatformMatch = { recognized: boolean; platform?: string; name?: string; integrationStatus?: string; message: string; limitations?: string };
 type DownloadItem = {
   id: string; url: string; filename: string; format: string;
   status: "downloading" | "paused" | "completed" | "failed" | "cancelled";
@@ -108,11 +109,12 @@ function PlatformsPage() {
     <div className="platform-notice"><ShieldCheck size={18}/><span><b>Authorization first</b><small>No password collection, private scraping, DRM bypass or hidden stream extraction. Provider connections remain inactive until official credentials and consent are configured.</small></span></div>
     {loading ? <div className="empty-state">Loading platform catalog…</div> : error ? <div className="empty-state">{error}</div> :
       <div className="platform-grid">{platforms.map(platform => <article className="platform-card" key={platform.id}>
-        <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">Not connected</span></div>
+        <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">{platform.integrationStatus === "connected" ? "Connected" : "Setup required"}</span></div>
         <h3>{platform.name}</h3><small className="platform-category">{platform.category.replace("-", " ")}</small>
         <p>{platform.authorization}</p>
         <strong>Authorized capabilities</strong><ul>{platform.capabilities.map(capability => <li key={capability}>{capability}</li>)}</ul>
         <div className="platform-limit">{platform.limitations}</div>
+        <button className="connect-btn" type="button" disabled={platform.integrationStatus !== "connected"} title="Provider OAuth credentials and secure account storage are not configured yet">{platform.integrationStatus === "connected" ? "Manage connection" : "Connect account · setup required"}</button>
       </article>)}</div>}
     <article className="archive-lookup">
       <div><div className="eyebrow"><span className="eyebrow-line" /> PUBLIC ARCHIVE</div><h3>Internet Archive lookup</h3><p>Find public item metadata and files the Archive exposes. Review item rights before reuse.</p></div>
@@ -120,7 +122,7 @@ function PlatformsPage() {
       {archiveError && <p className="archive-error" role="alert">{archiveError}</p>}
       {archive && <div className="archive-result"><h4>{archive.title}</h4><small>{archive.identifier}{archive.creator ? " · " + (Array.isArray(archive.creator) ? archive.creator.join(", ") : archive.creator) : ""}</small><p><b>Rights:</b> {archive.rights} {archive.licenseUrl && <a href={archive.licenseUrl} target="_blank" rel="noreferrer">View license</a>}</p><div className="archive-files">{archive.files.length ? archive.files.map(file => <a key={file.name} href={file.sourceUrl} target="_blank" rel="noreferrer"><span>{file.name}</span><small>{file.format}{file.size ? " · " + formatBytes(file.size) : ""}</small></a>) : <small>No candidate media files were listed for this item.</small>}</div><p className="archive-warning">{archive.warning}</p></div>}
     </article>
-    <p className="platform-footnote">This release includes provider discovery and safe classification only. OAuth login, live metadata retrieval and provider-specific import are not enabled until each provider's credentials, scopes, review requirements and secure token storage are implemented.</p>
+    <p className="platform-footnote">Provider connection buttons remain unavailable until OAuth credentials, consent scopes, encrypted token storage and disconnect handling are configured. Do not enter provider passwords into Vidora.</p>
   </section>;
 }
 
@@ -129,6 +131,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Inspection | null>(null);
   const [meta, setMeta] = useState<MediaMeta | null>(null);
+  const [platformMatch, setPlatformMatch] = useState<PlatformMatch | null>(null);
   const [active, setActive] = useState("Home");
   const [history, setHistory] = useState<DownloadItem[]>(loadHistory);
   const [notice, setNotice] = useState("");
@@ -144,16 +147,30 @@ export default function App() {
   }
 
   async function inspectLink() {
-    setResult(null); setMeta(null);
-    if (!url.trim()) { setResult({ supported: false, message: "Paste a media URL to get started." }); return; }
+    setResult(null); setMeta(null); setPlatformMatch(null);
+    if (!url.trim()) { setResult({ supported: false, message: "Paste a link to get started." }); return; }
     setBusy(true);
     try {
+      const classifyResponse = await fetch(`${API}/api/v1/links/classify`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url.trim() }),
+      });
+      const classified = await classifyResponse.json() as PlatformMatch;
+      if (classifyResponse.ok && classified.recognized) setPlatformMatch(classified);
+
       const response = await fetch(`${API}/api/v1/links/inspect`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: url.trim() }),
       });
       const data = await response.json() as Inspection;
-      setResult({ ...data, error: response.ok ? undefined : data.error });
+      if (classified.recognized && !data.supported) {
+        setResult({
+          supported: false,
+          message: `${classified.name} link recognized. ${classified.message} This link is not a direct media file, so Vidora will not show a misleading Download button.`,
+        });
+      } else {
+        setResult({ ...data, error: response.ok ? undefined : data.error });
+      }
       if (response.ok && data.supported && data.downloadUrl) {
         const detected = await inspectVideoMetadata(data.downloadUrl);
         setMeta(detected);
@@ -272,9 +289,10 @@ export default function App() {
           <h1>Every format.<br /><span>One beautiful space.</span></h1>
           <p className="hero-copy">Paste a direct media link to inspect its format, detect available video dimensions and save content you have permission to download.</p>
           <div className="input-card">
-            <div className="input-heading"><div className="input-icon"><Link2 size={18} /></div><div><strong>Paste your media link</strong><small>Direct MP4, WebM, MOV and M4V links in this release</small></div></div>
-            <div className="url-row"><input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && inspectLink()} placeholder="https://example.com/your-video.mp4" aria-label="Media URL" /><button className="paste-btn" onClick={pasteLink}><Clipboard size={16} /> Paste</button></div>
-            <div className="input-footer"><span><ShieldCheck size={14} /> Only download media you’re authorized to save</span><button className="primary-btn" disabled={busy} onClick={inspectLink}>{busy ? "Checking…" : "Inspect link"} <ArrowDownToLine size={17} /></button></div>
+            <div className="input-heading"><div className="input-icon"><Link2 size={18} /></div><div><strong>Paste your media link</strong><small>Paste a social link to identify its platform, or a direct MP4/WebM/MOV/M4V file to download</small></div></div>
+            <div className="url-row"><input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && inspectLink()} placeholder="https://example.com/your-video.mp4" aria-label="Media URL" /><button className="paste-btn" onClick={pasteLink}><Clipboard size={16} /> Paste link</button></div>
+            <div className="input-footer"><span><ShieldCheck size={14} /> Only download media you’re authorized to save</span><button className="primary-btn" disabled={busy} onClick={inspectLink}>{busy ? "Checking…" : "Check link"} <ArrowDownToLine size={17} /></button></div>
+            {platformMatch && <div className="result-panel notice"><div className="result-title"><Globe2 size={17} /> {platformMatch.name} recognized</div><p>{platformMatch.message}</p><small>Account connection: {platformMatch.integrationStatus === "connected" ? "Connected" : "Not connected — open Platforms to review setup."}</small><div><button className="text-action" onClick={() => setActive("Platforms")}>Open platform connections</button></div></div>}
             {result && <div className={`result-panel ${result.supported ? "success" : "notice"}`}><div className="result-title">{result.supported ? <Check size={17} /> : <ShieldCheck size={17} />}{result.supported ? "Media link recognized" : "Link inspection"}</div><p>{result.error ?? result.message}</p>{result.supported && <div className="result-meta"><span>Format <b>{result.format?.toUpperCase()}</b></span><span>Resolution <b>{meta ? `${meta.label} · ${meta.width}×${meta.height}` : "Unavailable from source/browser"}</b></span><button onClick={startDownload}><ArrowDownToLine size={15} /> Download</button></div>}</div>}
           </div>
           <div className="trust-row"><div><span className="trust-icon"><ShieldCheck size={17} /></span><span><b>Privacy first</b><small>No social passwords or cookies</small></span></div><div><span className="trust-icon"><Zap size={17} /></span><span><b>Direct downloads</b><small>Pause and resume where supported</small></span></div><div><span className="trust-icon"><Clock3 size={17} /></span><span><b>Source quality</b><small>No artificial upscaling claims</small></span></div></div>

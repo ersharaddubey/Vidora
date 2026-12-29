@@ -115,6 +115,10 @@ function PlatformsPage() {
   }
   useEffect(() => {
     let live = true;
+    fetch(`${API}/api/v1/accounts/status`, { credentials: "include" })
+      .then(response => response.json())
+      .then(data => { if (live) { setInstagramStatus(data as InstagramStatus); if (data.connected) void loadInstagramMedia(); } })
+      .catch(() => { if (live) setInstagramStatus({ configured: false, connected: false, reason: "Account status unavailable." }); });
     fetch(`${API}/api/v1/integrations`)
       .then(async response => { if (!response.ok) throw new Error("Could not load the integration catalog."); return response.json(); })
       .then(data => { if (live) setPlatforms(data.integrations as PlatformCard[]); })
@@ -124,7 +128,7 @@ function PlatformsPage() {
   }, []);
   return <section className="downloads-page platforms-page">
     <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> CONNECTED ECOSYSTEM</div><h2>Platform integrations</h2><p>Bring authorized media sources into one workspace. Connections activate only through official APIs and account-owner consent.</p></div></div>
-    <div className="platform-notice"><ShieldCheck size={18}/><span><b>Authorization first</b><small>No password collection, private scraping, DRM bypass or hidden stream extraction. Provider connections remain inactive until official credentials and consent are configured.</small></span></div>
+    <div className="platform-notice"><ShieldCheck size={18}/><span><b>Authorization first</b><small>No password collection, private scraping, DRM bypass or hidden stream extraction. Instagram connects only through its official professional-account API; other providers stay disabled until their official workflows are ready.</small></span></div>
     {loading ? <div className="empty-state">Loading platform catalog…</div> : error ? <div className="empty-state">{error}</div> :
       <div className="platform-grid">{platforms.map(platform => <article className="platform-card" key={platform.id}>
         <div className="platform-card-top"><div className="platform-symbol"><Globe2 size={20}/></div><span className="integration-status">{platform.id === "instagram" && instagramStatus.connected ? `Connected · @${instagramStatus.username ?? "account"}` : "Setup required"}</span></div>
@@ -145,7 +149,7 @@ function PlatformsPage() {
       {archiveError && <p className="archive-error" role="alert">{archiveError}</p>}
       {archive && <div className="archive-result"><h4>{archive.title}</h4><small>{archive.identifier}{archive.creator ? " · " + (Array.isArray(archive.creator) ? archive.creator.join(", ") : archive.creator) : ""}</small><p><b>Rights:</b> {archive.rights} {archive.licenseUrl && <a href={archive.licenseUrl} target="_blank" rel="noreferrer">View license</a>}</p><div className="archive-files">{archive.files.length ? archive.files.map(file => <a key={file.name} href={file.sourceUrl} target="_blank" rel="noreferrer"><span>{file.name}</span><small>{file.format}{file.size ? " · " + formatBytes(file.size) : ""}</small></a>) : <small>No candidate media files were listed for this item.</small>}</div><p className="archive-warning">{archive.warning}</p></div>}
     </article>
-    <p className="platform-footnote">Provider connection buttons remain unavailable until OAuth credentials, consent scopes, encrypted token storage and disconnect handling are configured. Do not enter provider passwords into Videofoundery.</p>
+    <p className="platform-footnote">{instagramStatus.connected ? `Instagram account @${instagramStatus.username ?? ""} is connected. Paste one of its post links on Home; Videofoundery will check it against the authorized media library before showing Download.` : instagramStatus.reason ?? "Instagram connection requires developer credentials, an HTTPS callback and MongoDB-backed encrypted token storage."} Other providers remain unavailable until their official account and media APIs are implemented. Never enter passwords or OTPs into Videofoundery.</p>
   </section>;
 }
 

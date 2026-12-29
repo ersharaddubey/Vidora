@@ -9,6 +9,12 @@ describe("platform catalog host matching", () => {
     expect(matchPlatform("www.instagram.com")?.id).toBe("instagram");
     expect(matchPlatform("fb.watch")?.id).toBe("facebook");
     expect(matchPlatform("www.tiktok.com")?.id).toBe("tiktok");
+    expect(matchPlatform("wa.me")?.id).toBe("whatsapp");
+    expect(matchPlatform("t.me")?.id).toBe("telegram");
+    expect(matchPlatform("www.sharechat.com")?.id).toBe("sharechat");
+    expect(matchPlatform("mojapp.in")?.id).toBe("moj");
+    expect(matchPlatform("myjosh.in")?.id).toBe("josh");
+    expect(matchPlatform("www.jiohotstar.com")?.id).toBe("jiohotstar");
   });
 
   it("matches supported subdomains but rejects lookalike domains", () => {
@@ -19,7 +25,7 @@ describe("platform catalog host matching", () => {
   });
 
   it("keeps integrations explicitly inactive until configured", () => {
-    expect(platformCatalog.length).toBe(8);
+    expect(platformCatalog.length).toBe(14);
     expect(platformCatalog.every((platform) => platform.integrationStatus === "not-configured")).toBe(true);
   });
 });

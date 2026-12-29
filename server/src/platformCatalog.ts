@@ -1,10 +1,10 @@
-export type PlatformId = "youtube" | "instagram" | "facebook" | "tiktok" | "vimeo" | "google-drive" | "dropbox" | "internet-archive" | "whatsapp" | "telegram" | "sharechat" | "moj" | "josh" | "jiohotstar";
+export type PlatformId = "youtube" | "instagram" | "facebook" | "vimeo" | "internet-archive" | "whatsapp" | "telegram" | "sharechat" | "moj" | "josh" | "jiohotstar" | "threads" | "snapchat" | "x" | "pinterest" | "linkedin" | "reddit" | "discord" | "chingari";
 
 export type PlatformDefinition = {
   id: PlatformId;
   name: string;
   domains: string[];
-  category: "video" | "social" | "cloud-storage" | "public-archive";
+  category: "video" | "social" | "public-archive";
   authorization: string;
   capabilities: string[];
   limitations: string;
@@ -16,7 +16,7 @@ export const platformCatalog: PlatformDefinition[] = [
     id: "youtube", name: "YouTube", domains: ["youtube.com", "youtu.be"], category: "video",
     authorization: "Official YouTube Data API for public metadata; creator-owned media must be exported through YouTube Studio or another owner-authorized route.",
     capabilities: ["Public video metadata lookup (API key required)", "Open the original video"],
-    limitations: "The Data API is not a general-purpose video download API. Vidora does not extract streams or bypass YouTube restrictions.",
+    limitations: "The Data API is not a general-purpose video download API. Videofoundery does not extract streams or bypass YouTube restrictions.",
     integrationStatus: "not-configured",
   },
   {
@@ -34,17 +34,10 @@ export const platformCatalog: PlatformDefinition[] = [
     integrationStatus: "not-configured",
   },
   {
-    id: "tiktok", name: "TikTok", domains: ["tiktok.com"], category: "social",
-    authorization: "TikTok for Developers APIs and approved OAuth scopes for the connected account.",
-    capabilities: ["Authorized account profile and media metadata where approved by TikTok"],
-    limitations: "API access depends on product approval and scopes. No scraping, stream extraction or restrictions bypass.",
-    integrationStatus: "not-configured",
-  },
-  {
     id: "whatsapp", name: "WhatsApp", domains: ["whatsapp.com", "wa.me"], category: "social",
     authorization: "WhatsApp Business Platform Cloud API for opted-in business messaging; shared links open in WhatsApp.",
     capabilities: ["Recognize WhatsApp invite and share links", "Open shared content in WhatsApp"],
-    limitations: "Personal chats and private media are not readable by Vidora. Business API access requires Meta setup and user consent.",
+    limitations: "Personal chats and private media are not readable by Videofoundery. Business API access requires Meta setup and user consent.",
     integrationStatus: "not-configured",
   },
   {
@@ -71,15 +64,71 @@ export const platformCatalog: PlatformDefinition[] = [
   {
     id: "josh", name: "Josh", domains: ["myjosh.in", "josh.in"], category: "social",
     authorization: "Public link recognition and official partner/API access only where Josh makes it available.",
-    capabilities: ["Recognize Josh short-video links", "Open the original video"],
-    limitations: "No assumed public download API or account connection; no scraping or access-control bypass.",
+    capabilities: ["Recognize Josh public content links", "Open the original post"],
+    limitations: "Josh's current app focus includes live calls and chat; no assumed general-purpose media download API or account connection.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "chingari", name: "Chingari", domains: ["chingari.io"], category: "social",
+    authorization: "Public link recognition; use official Chingari APIs or partner access only if the provider makes them available.",
+    capabilities: ["Recognize Chingari website links", "Open the original Chingari page"],
+    limitations: "No assumed public download API or account connection. Respect paid content, privacy controls and creator permissions.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "threads", name: "Threads", domains: ["threads.net"], category: "social",
+    authorization: "Official Meta Threads API and approved OAuth permissions for eligible accounts.",
+    capabilities: ["Recognize Threads post links", "Open the original post"],
+    limitations: "API access is permission- and account-dependent; no scraping or arbitrary media extraction.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "snapchat", name: "Snapchat", domains: ["snapchat.com"], category: "social",
+    authorization: "Official Snap developer integrations where available and explicitly authorized.",
+    capabilities: ["Recognize public Snapchat profile and Spotlight links", "Open the original Snapchat page"],
+    limitations: "Private Snaps, chats and account media are not accessible through link recognition. No session-cookie or private-content extraction.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "x", name: "X", domains: ["x.com", "twitter.com"], category: "social",
+    authorization: "Official X API access under the applicable developer plan and account permissions.",
+    capabilities: ["Recognize public post links", "Open the original post"],
+    limitations: "API availability and media access depend on X developer access and terms; no scraping or private-post extraction.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "pinterest", name: "Pinterest", domains: ["pinterest.com", "pin.it"], category: "social",
+    authorization: "Official Pinterest API and approved scopes for the connected account.",
+    capabilities: ["Recognize Pin and board links", "Open the original Pin"],
+    limitations: "Private boards and restricted media require account permission; no scraping or access-control bypass.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "linkedin", name: "LinkedIn", domains: ["linkedin.com"], category: "social",
+    authorization: "Official LinkedIn APIs and approved products/scopes for the member or organization.",
+    capabilities: ["Recognize public post and profile links", "Open the original LinkedIn page"],
+    limitations: "API access is restricted by LinkedIn products and permissions; no scraping or private media extraction.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "reddit", name: "Reddit", domains: ["reddit.com", "redd.it"], category: "social",
+    authorization: "Official Reddit API using an approved app and the relevant user consent.",
+    capabilities: ["Recognize public post links", "Open the original Reddit post"],
+    limitations: "Respect Reddit API terms, subreddit rules and content-owner rights; no private-community or restricted-content extraction.",
+    integrationStatus: "not-configured",
+  },
+  {
+    id: "discord", name: "Discord", domains: ["discord.com", "discord.gg"], category: "social",
+    authorization: "Discord OAuth2 and bot integrations with explicit user/server authorization.",
+    capabilities: ["Recognize invite and shared message links", "Open the original Discord destination"],
+    limitations: "Private server messages and attachments are not accessible unless the user authorizes a permitted bot/app workflow.",
     integrationStatus: "not-configured",
   },
   {
     id: "jiohotstar", name: "JioHotstar", domains: ["jiohotstar.com", "hotstar.com"], category: "video",
     authorization: "Official JioHotstar integrations or partner access only where explicitly provided by the service.",
     capabilities: ["Recognize JioHotstar content links", "Open the original title"],
-    limitations: "Subscription streaming content is not downloadable through Vidora. DRM, stream extraction and copying protected content are not supported.",
+    limitations: "Subscription streaming content is not downloadable through Videofoundery. DRM, stream extraction and copying protected content are not supported.",
     integrationStatus: "not-configured",
   },
   {
@@ -87,20 +136,6 @@ export const platformCatalog: PlatformDefinition[] = [
     authorization: "Vimeo API with an account-authorized OAuth token and the appropriate owner/file scopes.",
     capabilities: ["Authorized account metadata", "Owner-enabled downloadable files when Vimeo exposes them"],
     limitations: "Requires OAuth app credentials and owner permission. No public-page scraping or access-control bypass.",
-    integrationStatus: "not-configured",
-  },
-  {
-    id: "google-drive", name: "Google Drive", domains: ["drive.google.com", "docs.google.com"], category: "cloud-storage",
-    authorization: "Google OAuth consent and Drive API scopes granted by the file owner.",
-    capabilities: ["List authorized files", "Import files the connected account can access"],
-    limitations: "Shared/private files require the connected account's permission. OAuth consent and token storage are not configured yet.",
-    integrationStatus: "not-configured",
-  },
-  {
-    id: "dropbox", name: "Dropbox", domains: ["dropbox.com", "dl.dropboxusercontent.com"], category: "cloud-storage",
-    authorization: "Dropbox OAuth and the user's approved file access.",
-    capabilities: ["List authorized files", "Import files available to the connected account"],
-    limitations: "OAuth app keys and secure token storage are not configured yet; shared-link access must follow Dropbox permissions.",
     integrationStatus: "not-configured",
   },
   {
@@ -113,7 +148,7 @@ export const platformCatalog: PlatformDefinition[] = [
 ];
 
 export function matchPlatform(hostname: string): PlatformDefinition | undefined {
-  const host = hostname.toLowerCase().replace(/^www\./, "");
+  const host = hostname.toLowerCase().replace(/^www\\./, "");
   return platformCatalog.find((platform) =>
     platform.domains.some((domain) => host === domain || host.endsWith("." + domain)),
   );
